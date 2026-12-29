@@ -1499,7 +1499,7 @@ document.addEventListener("submit",e=>{if(!e.target.closest("#editDlg")){play("d
 const modal=$("modal");let open=false;
 new MutationObserver(()=>{const on=modal.classList.contains("show");if(on&&!open){if(!modal.classList.contains("warn"))play("popup");}if(!on&&modal.classList.contains("warn"))modal.classList.remove("warn");open=on;}).observe(modal,{attributes:true,attributeFilter:["class"]});
 function check(){
-  if(modal.classList.contains("show")||$("editDlg").open)return;
+  if(modal.classList.contains("show")||document.querySelector("dialog[open]"))return;
   const late=[],soon=[];
   state.todos.forEach(t=>{if(t.done||!t.due)return;const left=new Date(t.due)-Date.now();const stage=left<0?"late":left<36e5?"hour":left<864e5?"day":"";if(!stage||t.warned===stage+t.due)return;t.warned=stage+t.due;(stage==="late"?late:soon).push(stage==="late"?`Overdue: ${t.text}`:`Due within ${stage==="hour"?"1 hour":"24 hours"}: ${t.text}`);});
   state.gates.forEach(g=>{if(!g.due||g.steps.every(x=>x.done))return;const left=new Date(g.due)-Date.now();const stage=left<0?"late":left<36e5?"hour":left<864e5?"day":"";if(!stage||g.warned===stage+g.due)return;g.warned=stage+g.due;(stage==="late"?late:soon).push(stage==="late"?`Overdue gate: ${g.name}`:`Gate due within ${stage==="hour"?"1 hour":"24 hours"}: ${g.name}`);});
@@ -1574,7 +1574,7 @@ render();
 const GRACE=3*864e5;
 if(!state.punishSince){state.punishSince=Date.now();saveState();}
 function punish(){
-  const modal=$("modal");if(modal.classList.contains("show")||$("editDlg").open||$("noteDlg").open)return;
+  const modal=$("modal");if(modal.classList.contains("show")||document.querySelector("dialog[open]"))return;
   const hit=[];let xp=0,gold=0;
   const test=(x,name,loss)=>{if(!x.due||x.punished===x.due)return;if(Date.now()<Math.max(+new Date(x.due),state.punishSince)+GRACE)return;x.punished=x.due;hit.push(`${name}: −${loss.xp} XP, −${loss.gold} gold`);xp+=loss.xp;gold+=loss.gold;};
   state.todos.forEach(t=>{if(!t.done)test(t,t.text,TIERS[t.tier]||TIERS.med);});
@@ -1584,6 +1584,50 @@ function punish(){
   popup("⚠ Penalty",hit.join("\n"));setTimeout(()=>modal.classList.add("warn"));
 }
 punish();setInterval(punish,15000);
+})();
+</script>
+<style>
+.plus{display:block;width:52px;height:52px;margin:10px 0 14px auto;border-radius:50%;border:2px solid #8b5cf6;background:linear-gradient(135deg,#8b5cf6,#3b82f6);color:#fff;font-size:28px;line-height:1;box-shadow:0 0 14px #8b5cf699}
+.addDlg{margin:auto;width:min(92vw,420px);max-height:85vh;overflow:auto;padding:18px;background:#0e0a24;color:#f0f9ff;border:1px solid #8b5cf6;box-sizing:border-box}
+.addDlg::backdrop{background:#000a}
+.addDlg h3{margin:0 0 12px}
+.addDlg form{display:flex;flex-direction:column;gap:10px}
+.addDlg form>*{flex:none!important;min-width:0}
+.addDlg input,.addDlg select{width:100%;box-sizing:border-box}
+.addDlg>button{margin:10px 8px 0 0}
+</style>
+<script>
+(()=>{
+const dialogs={};
+[["todoForm","New task"],["dailyForm","New habit"],["gateForm","New gate"],["shopForm","New reward"],["moneyForm","New money entry"],["routineForm","Workout routine"]].forEach(([id,title])=>{
+  const form=$(id),dlg=document.createElement("dialog"),plus=document.createElement("button"),h=document.createElement("h3"),no=document.createElement("button");
+  dlg.className="addDlg";h.textContent=title;plus.type=no.type="button";plus.className="plus";plus.textContent="+";plus.setAttribute("aria-label",title);no.className="btn-ghost";no.textContent="Cancel";
+  form.before(plus);dlg.append(h,form,no);document.body.appendChild(dlg);dialogs[id]=dlg;
+  plus.onclick=()=>{if(id==="routineForm")form.reset();dlg.showModal();};
+  no.onclick=()=>dlg.close();
+  form.addEventListener("submit",()=>dlg.close());
+});
+const cat=[...document.querySelectorAll("button")].find(b=>b.textContent==="+ Category / remove");
+if(cat)dialogs.todoForm.appendChild(cat);
+$("routineView").addEventListener("click",e=>{if(e.target.closest("[data-edit]"))dialogs.routineForm.showModal();});
+$("tdAdd").onclick=()=>dialogs.todoForm.showModal();
+})();
+</script>
+<script>
+(()=>{
+const stamp=d=>{const p=n=>String(n).padStart(2,"0");return `${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}T${p(d.getHours())}${p(d.getMinutes())}00`;};
+function add(id,items,title,place){
+  [...$(id).children].forEach((li,i)=>{const x=items[i];if(!x||!x.due||li.classList.contains("empty-state"))return;
+    const a=document.createElement("button");a.type="button";a.className="btn-ghost";a.textContent="Remind me";
+    a.onclick=e=>{e.stopPropagation();const d=new Date(x.due);window.open("https://calendar.google.com/calendar/render?"+new URLSearchParams({action:"TEMPLATE",text:title(x),dates:stamp(d)+"/"+stamp(new Date(+d+18e5)),details:"Deadline from The System"}),"_blank","noopener");};
+    place(li,a);});
+}
+const base=render;render=function(){
+  base();
+  add("todoList",state.todos.map(t=>t.done?null:t),t=>t.text,(li,a)=>(li.querySelector(".item-actions")||li).prepend(a));
+  add("gateList",state.gates.map(g=>g.steps.every(x=>x.done)?null:g),g=>"Gate: "+g.name,(li,a)=>li.prepend(a));
+};
+render();
 })();
 </script>
 <script>
