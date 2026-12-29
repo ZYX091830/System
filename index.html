@@ -1414,8 +1414,15 @@ const set=o=>{if(o&&!isOpen)rot=-30-Math.max(0,tabs.findIndex(t=>t.classList.con
 let last=null,moved=0,speed=0,dragged=false;
 const angle=e=>{const c=nav.getBoundingClientRect();return Math.atan2(e.clientY-c.top,c.left-e.clientX)*180/Math.PI;};
 addEventListener("pointerdown",e=>{dragged=false;if(!isOpen||e.target.closest("#ball"))return;last=angle(e);moved=speed=0;});
-addEventListener("pointermove",e=>{if(last===null)return;const a=angle(e),d=((a-last+540)%360)-180;last=a;moved+=Math.abs(d);speed=d;rot+=d;if(moved>4){dragged=true;nav.classList.add("drag");}place();});
-const end=()=>{if(last===null)return;last=null;nav.classList.remove("drag");if(dragged){rot=Math.round((rot+Math.max(-80,Math.min(80,speed*6)))/STEP)*STEP;place();}};
+addEventListener("pointermove",e=>{if(last===null)return;const a=angle(e),d=((a-last+540)%360)-180;last=a;moved+=Math.abs(d);speed=d;const was=notch();rot+=d;tick(Math.min(1,Math.abs(notch()-was)));if(moved>4){dragged=true;nav.classList.add("drag");}place();});
+let tac;
+function tick(count){
+  if(!state.sound||!count)return;
+  tac=tac||new (window.AudioContext||window.webkitAudioContext)();tac.resume();
+  for(let i=0;i<count;i++){const o=tac.createOscillator(),g=tac.createGain(),t=tac.currentTime+i*.07;o.type="triangle";o.frequency.value=1700;g.gain.setValueAtTime(.06,t);g.gain.exponentialRampToValueAtTime(.001,t+.025);o.connect(g).connect(tac.destination);o.start(t);o.stop(t+.03);}
+}
+const notch=()=>Math.round(rot/STEP);
+const end=()=>{if(last===null)return;last=null;nav.classList.remove("drag");if(dragged){const was=notch();rot=Math.round((rot+Math.max(-80,Math.min(80,speed*6)))/STEP)*STEP;tick(Math.min(3,Math.abs(notch()-was)));place();}};
 addEventListener("pointerup",end);addEventListener("pointercancel",end);
 addEventListener("click",e=>{if(dragged){dragged=false;e.stopPropagation();e.preventDefault();}},true);
 document.addEventListener("click",e=>{if(e.target.closest("#ball"))set(!isOpen);else if(isOpen)setTimeout(()=>set(false),e.target.closest(".nav-tabs .tab-btn")?220:0);});
@@ -1812,6 +1819,11 @@ Object.keys(SOUNDS).forEach(id=>{
 });
 })();
 </script>
+<style>
+.info{width:28px!important;height:28px!important;min-width:0!important;min-height:0!important;flex:none;box-sizing:border-box;display:grid;place-content:center}
+#tdList .info{position:static;order:3;margin:0}
+#tdList .has-info{padding:8px 0!important}
+</style>
 <script>
 (()=>{
 const box=document.createElement("section"); box.className="sys-frame";
