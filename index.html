@@ -1906,6 +1906,40 @@ const base=render;render=function(){
 render();tickBonus();setInterval(tickBonus,20000);
 })();
 </script>
+<style>
+#qNav{display:grid;grid-template-columns:repeat(3,1fr);position:relative;margin-bottom:10px;border-bottom:1px solid #4cc9ff44}
+#qNav button{background:none;border:0;color:#7fa8c9;font:700 13px sans-serif;letter-spacing:.14em;min-height:44px;padding:0}
+#qNav button.on{color:#4cc9ff;text-shadow:0 0 8px #4cc9ff}
+#qLine{position:absolute;bottom:-1px;left:0;width:33.333%;height:3px;background:#4cc9ff;box-shadow:0 0 10px #4cc9ff}
+#qTrack{display:flex;align-items:flex-start;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain;transition:height .3s}
+#qTrack::-webkit-scrollbar{display:none}
+#qTrack>details{flex:0 0 100%;min-width:0;box-sizing:border-box;padding:8px 7px 4px;scroll-snap-align:start;scroll-snap-stop:always}
+#qTrack>details>summary{display:none}
+#qTrack>details.play li{animation:qIn .4s cubic-bezier(.2,.9,.3,1.2) both}
+#qTrack li:nth-child(2){animation-delay:.06s!important}#qTrack li:nth-child(3){animation-delay:.12s!important}#qTrack li:nth-child(n+4){animation-delay:.18s!important}
+@keyframes qIn{from{opacity:0;transform:translateX(36px) scale(.94)}to{opacity:1;transform:none}}
+</style>
+<script>
+(()=>{
+const tab=$("tab-todos"),pages=["qTasks","qHabits","qGates"].map($),nav=document.createElement("div"),track=document.createElement("div"),line=document.createElement("i");
+nav.id="qNav";track.id="qTrack";line.id="qLine";
+const btns=["TASKS","HABITS","GATES"].map((n,i)=>{const b=document.createElement("button");b.type="button";b.textContent=n;b.onclick=()=>track.scrollTo({left:i*track.clientWidth,behavior:"smooth"});nav.appendChild(b);return b;});
+nav.appendChild(line);pages[0].before(nav,track);track.append(...pages);pages.forEach(p=>p.open=true);
+let cur=-1;
+const fit=()=>{if(track.clientWidth&&cur>=0)track.style.height=pages[cur].offsetHeight+"px";};
+function move(){
+  const w=track.clientWidth;if(!w)return;
+  const pos=track.scrollLeft/w,i=Math.round(pos);
+  line.style.transform=`translateX(${pos*100}%)`;
+  pages.forEach((p,n)=>{const far=Math.min(1,Math.abs(pos-n));p.style.transform=`scale(${1-far*.08})`;p.style.opacity=1-far*.6;});
+  if(i!==cur){cur=i;btns.forEach((b,n)=>b.classList.toggle("on",n===i));replay(pages[i]);fit();}
+}
+function replay(p){p.classList.remove("play");void p.offsetWidth;p.classList.add("play");clearTimeout(p.t);p.t=setTimeout(()=>p.classList.remove("play"),800);}
+track.addEventListener("scroll",move,{passive:true});
+const ro=new ResizeObserver(()=>{if(cur<0)move();else fit();});ro.observe(track.parentElement);pages.forEach(p=>ro.observe(p));
+document.querySelector('[data-tab="todos"]').addEventListener("click",()=>requestAnimationFrame(()=>{move();if(cur>=0){replay(pages[cur]);fit();}}));
+})();
+</script>
 <script>
 (()=>{
 const box=document.createElement("section"); box.className="sys-frame";
