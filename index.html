@@ -1495,31 +1495,34 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)check();})
 #journalList li{padding:12px 0;border-bottom:1px solid #8b5cf655}
 #journalList p{white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0 8px}
 </style>
-<dialog id="noteDlg"><form method="dialog"><b id="noteTitle"></b><textarea id="noteText" class="sys-input" rows="6" placeholder="What did you learn or notice?"></textarea><button class="btn-primary" id="noteOk" value="ok">Save</button> <button class="btn-ghost" value="no">Cancel</button></form></dialog>
+<dialog id="noteDlg"><form method="dialog"><b id="noteTitle"></b><input id="noteName" class="sys-input" maxlength="80" placeholder="Title (e.g. the chapter you read)" style="width:100%;margin-top:10px;box-sizing:border-box"><textarea id="noteText" class="sys-input" rows="6" placeholder="What did you learn or notice?"></textarea><button class="btn-primary" id="noteOk" value="ok">Save</button> <button class="btn-ghost" value="no">Cancel</button></form></dialog>
 <script>
 function needsNote(d){return d.note?d.note==="yes":/bible/i.test(d.text);}
 (()=>{
 const dlg=$("noteDlg"),text=$("noteText"),ok=$("noteOk");
 const journal=()=>state.journal||(state.journal=[]);
-function write(title,value,save){
-  $("noteTitle").textContent=title;text.value=value;ok.disabled=!value.trim();dlg.returnValue="";
-  dlg.onclose=()=>{if(dlg.returnValue==="ok"&&text.value.trim())save(text.value.trim());};
+const name=$("noteName");
+const ready=()=>ok.disabled=!(name.value.trim()&&text.value.trim());
+function write(title,value,save,head){
+  $("noteTitle").textContent=title;text.value=value;name.value=head||"";ready();dlg.returnValue="";
+  dlg.onclose=()=>{if(dlg.returnValue==="ok"&&text.value.trim()&&name.value.trim())save(text.value.trim(),name.value.trim());};
   dlg.showModal();
 }
-text.oninput=()=>ok.disabled=!text.value.trim();
+text.oninput=name.oninput=ready;
 addEventListener("click",e=>{
   const main=e.target.closest("#dailyList .item-main");if(!main)return;
   const d=state.dailies[[...$("dailyList").children].indexOf(main.closest("li"))];
   if(!d||d.done||!needsNote(d)||journal().some(j=>j.id===d.id&&j.date===getToday()))return;
   e.stopPropagation();
-  write(d.text,"",v=>{journal().unshift({id:d.id,habit:d.text,date:getToday(),text:v});saveState();const i=state.dailies.indexOf(d);if(i>=0)$("dailyList").children[i].querySelector(".item-main").click();});
+  write(d.text,"",(v,title)=>{journal().unshift({id:d.id,title,habit:d.text,date:getToday(),text:v});saveState();const i=state.dailies.indexOf(d);if(i>=0)$("dailyList").children[i].querySelector(".item-main").click();});
 },true);
 function draw(){
-  const ul=$("journalList");ul.innerHTML=journal().length?"":'<li class="empty-state">No comments yet. Tick your reading habit to write one.</li>';
+  const ul=$("journalList"),opened=new Set([...ul.querySelectorAll("details[open]")].map(x=>x.parentElement.dataset.k));ul.innerHTML=journal().length?"":'<li class="empty-state">No comments yet. Tick your reading habit to write one.</li>';
   journal().forEach(j=>{
-    const li=document.createElement("li");li.innerHTML=`<small>${esc(j.date)} · ${esc(j.habit)}</small><p>${esc(j.text)}</p><button type="button" class="btn-ghost">Edit</button> <button type="button" class="btn-ghost">Delete</button>`;
+    const li=document.createElement("li");li.innerHTML=`<details><summary><b>${esc(j.title||j.habit)}</b><br><small>${esc(j.date)} · ${esc(j.habit)}</small></summary><p>${esc(j.text)}</p><button type="button" class="btn-ghost">Edit</button> <button type="button" class="btn-ghost">Delete</button></details>`;
+    li.dataset.k=j.id+j.date;li.style.display="block";li.querySelector("details").open=opened.has(li.dataset.k);
     const [ed,del]=li.querySelectorAll("button");
-    ed.onclick=()=>write(j.habit,j.text,v=>{j.text=v;saveState();draw();});
+    ed.onclick=()=>write(j.habit,j.text,(v,title)=>{j.text=v;j.title=title;saveState();render();},j.title);
     del.onclick=()=>{if(confirm("Delete this comment?")){state.journal.splice(state.journal.indexOf(j),1);saveState();draw();}};
     ul.appendChild(li);
   });
