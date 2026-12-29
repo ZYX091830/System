@@ -1206,6 +1206,14 @@ button{min-height:40px;touch-action:manipulation}
   render();
 </script>
 <script>
+popup=function(title,text){
+  (state.notices||(state.notices=[])).unshift({title,text,time:Date.now(),read:false});state.notices.length=Math.min(state.notices.length,30);saveState();
+  if(window.sfx&&!title.startsWith("⚠"))sfx("popup");
+  if(window.badge)badge();
+};
+(()=>{const m=document.getElementById("modal");if(m.classList.contains("show")){m.classList.remove("show");popup(document.getElementById("modalTitle").textContent,document.getElementById("modalText").textContent);}})();
+</script>
+<script>
   const $ = id => document.getElementById(id);
   let audio;
   function tone(notes) {
@@ -1413,8 +1421,8 @@ function edit(fields,save){
   const box=$("editFields");box.innerHTML="";
   fields.forEach(([key,label,value,type,opts])=>{
     const l=document.createElement("label");l.textContent=label;
-    const i=document.createElement(opts?"select":"input");i.name=key;i.className=opts?"sys-select":"sys-input";
-    if(opts)[...new Set([...opts,String(value)])].forEach(o=>i.add(new Option(o,o)));else{i.type=type||"text";if(type==="number"){i.min=0;i.step="any";}i.required=type!=="datetime-local";}
+    const i=document.createElement(opts?"select":type==="textarea"?"textarea":"input");i.name=key;i.className=opts?"sys-select":"sys-input";
+    if(opts)[...new Set([...opts,String(value)])].forEach(o=>i.add(new Option(o,o)));else if(type==="textarea"){i.rows=4;}else{i.type=type||"text";if(type==="number"){i.min=0;i.step="any";}i.required=type!=="datetime-local";}
     i.value=value;l.appendChild(i);box.appendChild(l);
   });
   dlg.returnValue="";
@@ -1441,7 +1449,7 @@ render=function(){
   base();
   drawAccts();
   const sel=$("todoCat"),cur=sel.value;sel.replaceChildren(...Object.keys(cats()).map(c=>new Option(c,c)));sel.value=cur in cats()?cur:"General";
-  each("todoList",state.todos,t=>edit([["text","Task",t.text],["cat","Category",t.cat,0,Object.keys(cats())],["tier","Priority",t.tier,0,["low","med","high"]],["mins","Minutes",t.mins||25,"number"],["due","Due",t.due||"","datetime-local"]],v=>{if(t.done){bump(cats()[t.cat]||"Execution",-1);bump(cats()[v.cat]||"Execution",1);}Object.assign(t,v,{mins:+v.mins||25});}));
+  each("todoList",state.todos,t=>edit([["text","Task",t.text],["cat","Category",t.cat,0,Object.keys(cats())],["tier","Priority",t.tier,0,["low","med","high"]],["mins","Minutes",t.mins||25,"number"],["due","Due",t.due||"","datetime-local"],["rank","Difficulty",t.rank||"D",0,Object.keys(GATE)],["desc","Description (optional)",t.desc||"","textarea"]],v=>{if(t.done){bump(cats()[t.cat]||"Execution",-1);bump(cats()[v.cat]||"Execution",1);}Object.assign(t,v,{mins:+v.mins||25});}));
   each("dailyList",state.dailies,d=>edit([["text","Habit",d.text],["xp","XP",d.xp,0,["15","25","40"]],["note","Needs a comment",needsNote(d)?"yes":"no",0,["yes","no"]]],v=>Object.assign(d,{text:v.text,xp:+v.xp,note:v.note})));
   each("shopList",state.shop,s=>edit([["name","Reward",s.name],["cost","Gold cost",s.cost,"number"]],v=>Object.assign(s,{name:v.name,cost:+v.cost})));
   each("gateList",state.gates,g=>edit([["name","Project",g.name],["steps","Steps, separated by commas",g.steps.map(x=>x.text).join(", ")],["due","Deadline",g.due||"","datetime-local"],["diff","Rank",g.diff||"D",0,Object.keys(GATE)]],v=>{const names=v.steps.split(",").map(x=>x.trim()).filter(Boolean);if(!names.length)return;g.name=v.name;g.due=v.due;g.diff=v.diff;g.steps=names.map((text,i)=>({text,done:(g.steps.find(x=>x.text===text)||(names.length===g.steps.length&&g.steps[i])||{}).done||false}));}));
@@ -1496,7 +1504,7 @@ document.addEventListener("click",e=>{
   if(e.target.closest(".item-main,#tdList button,[data-done]"))play("done");
 },true);
 document.addEventListener("submit",e=>{if(!e.target.closest("#editDlg")){play("done");return;}const q=n=>e.target.querySelector(`[name=${n}]`);if(e.submitter&&e.submitter.value==="ok"&&((q("act")&&q("act").value==="add")||q("from")))play("done");},true);
-const modal=$("modal");let open=false;
+window.sfx=play;const modal=$("modal");let open=false;
 new MutationObserver(()=>{const on=modal.classList.contains("show");if(on&&!open){if(!modal.classList.contains("warn"))play("popup");}if(!on&&modal.classList.contains("warn"))modal.classList.remove("warn");open=on;}).observe(modal,{attributes:true,attributeFilter:["class"]});
 function check(){
   if(modal.classList.contains("show")||document.querySelector("dialog[open]"))return;
@@ -1628,6 +1636,64 @@ const base=render;render=function(){
   add("gateList",state.gates.map(g=>g.steps.every(x=>x.done)?null:g),g=>"Gate: "+g.name,(li,a)=>li.prepend(a));
 };
 render();
+})();
+</script>
+<style>
+#bang{position:fixed;left:16px;bottom:calc(20px + env(safe-area-inset-bottom));width:52px;height:52px;border-radius:12px;border:2px solid #4cc9ff;background:#04122b;color:#fff;font:700 28px/1 sans-serif;box-shadow:0 0 18px #1e8bffcc;z-index:19}
+#bang b{position:absolute;top:-8px;right:-8px;min-width:20px;height:20px;border-radius:10px;background:#f43f5e;font:700 12px/20px sans-serif}
+#bang b:empty{display:none}
+dialog.win,dialog.addDlg,#editDlg,#noteDlg{border:0;border-top:5px solid #4cc9ff;border-bottom:5px solid #4cc9ff;background:#04122bf5;color:#eaf7ff;box-shadow:0 0 28px #1e8bff99,inset 0 0 24px #1e8bff55}
+dialog::backdrop{background:#000b}
+dialog.win{margin:auto;width:min(92vw,420px);max-height:82vh;overflow:auto;padding:14px;box-sizing:border-box}
+.winIn{border:1.5px solid #dff4ff;padding:16px}
+.winHead{display:flex;gap:12px;align-items:stretch;margin:22px 0 18px}
+.winHead span,.winHead h3{border:1.5px solid #dff4ff;margin:0;display:grid;place-content:center;min-height:44px;text-shadow:0 0 8px #4cc9ff}
+.winHead span{width:44px;font-size:24px;font-weight:700}
+.winHead h3{flex:1;letter-spacing:.12em;font-weight:500}
+dialog .x{position:absolute;top:6px;right:8px;width:36px;height:36px;min-height:0;border:0;background:none;color:#fff;font-size:24px;z-index:2}
+.win section{border-top:1px solid #4cc9ff55;padding:10px 0}
+.win p{white-space:pre-wrap;overflow-wrap:anywhere;margin:4px 0}
+.win dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0}
+.win dt{color:#7fd4ff}.win dd{margin:0}
+#todoList .check-box{width:28px;height:28px;flex:none}
+</style>
+<dialog class="win" id="noticeDlg"><div class="winIn"><div class="winHead"><span>!</span><h3>NOTIFICATION</h3></div><div id="noticeBody"></div></div></dialog>
+<dialog class="win" id="questDlg"><div class="winIn"><div class="winHead"><span>!</span><h3>QUEST INFO</h3></div><div id="questBody"></div></div></dialog>
+<script>
+(()=>{
+const bang=document.createElement("button");bang.id="bang";bang.type="button";bang.setAttribute("aria-label","Notifications");bang.innerHTML="!<b></b>";document.body.appendChild(bang);
+const when=v=>new Date(v).toLocaleString("en",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
+const missed=()=>[...state.todos.filter(t=>!t.done&&t.due&&new Date(t.due)<Date.now()).map(t=>({name:t.text,due:t.due})),...state.gates.filter(g=>g.due&&new Date(g.due)<Date.now()&&!g.steps.every(x=>x.done)).map(g=>({name:"Gate: "+g.name,due:g.due}))];
+window.badge=()=>{const n=(state.notices||[]).filter(x=>!x.read).length||missed().length;bang.querySelector("b").textContent=n||"";};
+bang.onclick=()=>{
+  const m=missed(),n=state.notices||[];
+  $("noticeBody").innerHTML=(m.length?"<section><b>Missed quests</b>"+m.map(x=>`<p>${esc(x.name)}<br><small>Was due ${when(x.due)}</small></p>`).join("")+"</section>":"")+n.map(x=>`<section><b>${esc(x.title)}</b><p>${esc(x.text)}</p><small>${when(x.time)}</small></section>`).join("")+(n.length?'<button type="button" class="btn-ghost" id="nClear">Clear notices</button>':m.length?"":"<p>No notifications.</p>");
+  if($("nClear"))$("nClear").onclick=()=>{state.notices=[];saveState();badge();$("noticeDlg").close();};
+  n.forEach(x=>x.read=true);saveState();badge();$("noticeDlg").showModal();
+};
+function info(t){
+  const r=TIERS[t.tier]||TIERS.med;
+  const rows=[["Priority",{low:"Low",med:"Medium",high:"High"}[t.tier]],["Difficulty",(t.rank||"D")+"-Rank"],["Category",t.cat],["Deadline",t.due?when(t.due):"None"],["Time limit",(t.mins||25)+" min"],["Reward",`+${r.xp} XP, +${r.gold} gold`],["Status",t.done?"Completed":t.due&&new Date(t.due)<Date.now()?"Missed":"Active"]];
+  $("questBody").innerHTML=`<h3>${esc(t.text)}</h3>${t.desc?`<p>${esc(t.desc)}</p><br>`:""}<dl>${rows.map(([a,b])=>`<dt>${a}</dt><dd>${esc(String(b))}</dd>`).join("")}</dl>`;
+  $("questDlg").showModal();
+}
+addEventListener("click",e=>{
+  const a=e.target.closest("#todoList .item-main"),c=e.target.closest("#tdList li");
+  let t;
+  if(a&&!e.target.closest(".check-box"))t=state.todos[[...$("todoList").children].indexOf(a.closest("li"))];
+  else if(c&&!e.target.closest("button"))t=state.todos.find(x=>!x.done&&x.text===c.querySelector("span").textContent);
+  if(t){e.stopPropagation();info(t);}
+},true);
+const form=$("todoForm"),desc=document.createElement("textarea"),rank=document.createElement("select");
+desc.className="sys-input";desc.rows=3;desc.placeholder="Description (optional)";rank.className="sys-select";rank.setAttribute("aria-label","Difficulty");
+Object.keys(GATE).forEach(x=>rank.add(new Option(x+"-Rank difficulty",x,x==="D",x==="D")));
+form.querySelector('[type="submit"]').before(rank,desc);
+let before,d,k;
+form.addEventListener("submit",()=>{before=new Set(state.todos);d=desc.value.trim();k=rank.value;},true);
+form.addEventListener("submit",()=>{const t=state.todos.find(x=>!before.has(x));if(t){t.desc=d;t.rank=k;desc.value="";saveState();render();}});
+document.querySelectorAll("dialog").forEach(dlg=>{const x=document.createElement("button");x.type="button";x.className="x";x.textContent="×";x.setAttribute("aria-label","Close");x.onclick=()=>dlg.close();dlg.prepend(x);});
+const base=render;render=function(){base();badge();};
+badge();setInterval(badge,30000);
 })();
 </script>
 <script>
