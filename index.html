@@ -859,7 +859,7 @@ button{min-height:40px;touch-action:manipulation}
       todoList.innerHTML = `<li class="empty-state">No active tasks. Add a task above to begin.</li>`;
     } else {
       state.todos.forEach(t => {
-        const info = TIERS[t.tier] || TIERS.med;
+        const info = rewardOf(t);
         const li = document.createElement("li");
         li.className = "item-card" + (t.done ? " done" : "");
         li.innerHTML = `
@@ -1141,6 +1141,7 @@ button{min-height:40px;touch-action:manipulation}
   });
 
   function rankOf(l) { return l >= 45 ? "S" : l >= 30 ? "A" : l >= 20 ? "B" : l >= 10 ? "C" : l >= 6 ? "D" : l >= 3 ? "E" : "F"; }
+  function rewardOf(t) { return t.reward || TIERS[t.tier] || TIERS.med; }
   const LEVELS = ["Easy", "Medium", "Hard", "Very Hard", "Extremely Hard"];
   function levelOf(x) { return x.level || { F: "Easy", E: "Easy", D: "Medium", C: "Hard", B: "Hard", A: "Very Hard", S: "Extremely Hard" }[x.rank] || "Medium"; }
   const GATE = { F: { xp: 30, gold: 15 }, E: { xp: 60, gold: 30 }, D: { xp: 100, gold: 50 }, C: { xp: 150, gold: 75 }, B: { xp: 200, gold: 100 }, A: { xp: 300, gold: 150 }, S: { xp: 500, gold: 250 } };
@@ -1414,15 +1415,20 @@ const set=o=>{if(o&&!isOpen)rot=-30-Math.max(0,tabs.findIndex(t=>t.classList.con
 let last=null,moved=0,speed=0,dragged=false;
 const angle=e=>{const c=nav.getBoundingClientRect();return Math.atan2(e.clientY-c.top,c.left-e.clientX)*180/Math.PI;};
 addEventListener("pointerdown",e=>{dragged=false;if(!isOpen||e.target.closest("#ball"))return;last=angle(e);moved=speed=0;});
-addEventListener("pointermove",e=>{if(last===null)return;const a=angle(e),d=((a-last+540)%360)-180;last=a;moved+=Math.abs(d);speed=d;const was=notch();rot+=d;tick(Math.min(1,Math.abs(notch()-was)));if(moved>4){dragged=true;nav.classList.add("drag");}place();});
-let tac;
+addEventListener("pointermove",e=>{if(last===null)return;const a=angle(e),d=((a-last+540)%360)-180;last=a;moved+=Math.abs(d);speed=d;const was=tooth();rot+=d;tick(Math.min(2,Math.abs(tooth()-was)));if(moved>4){dragged=true;nav.classList.add("drag");}place();});
+let tac,noise;
 function tick(count){
   if(!state.sound||!count)return;
   tac=tac||new (window.AudioContext||window.webkitAudioContext)();tac.resume();
-  for(let i=0;i<count;i++){const o=tac.createOscillator(),g=tac.createGain(),t=tac.currentTime+i*.07;o.type="triangle";o.frequency.value=1700;g.gain.setValueAtTime(.06,t);g.gain.exponentialRampToValueAtTime(.001,t+.025);o.connect(g).connect(tac.destination);o.start(t);o.stop(t+.03);}
+  if(!noise){noise=tac.createBuffer(1,Math.round(tac.sampleRate*.012),tac.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,4);}
+  let at=tac.currentTime;
+  for(let i=0;i<count;i++){
+    [[3400,.22,0],[2100,.13,.017]].forEach(([freq,vol,off])=>{const src=tac.createBufferSource(),f=tac.createBiquadFilter(),g=tac.createGain();src.buffer=noise;f.type="bandpass";f.frequency.value=freq;f.Q.value=5;g.gain.value=vol;src.connect(f).connect(g).connect(tac.destination);src.start(at+off);});
+    at+=.04+i*.006;
+  }
 }
-const notch=()=>Math.round(rot/STEP);
-const end=()=>{if(last===null)return;last=null;nav.classList.remove("drag");if(dragged){const was=notch();rot=Math.round((rot+Math.max(-80,Math.min(80,speed*6)))/STEP)*STEP;tick(Math.min(3,Math.abs(notch()-was)));place();}};
+const notch=()=>Math.round(rot/STEP),tooth=()=>Math.round(rot/10);
+const end=()=>{if(last===null)return;last=null;nav.classList.remove("drag");if(dragged){const was=tooth();rot=Math.round((rot+Math.max(-80,Math.min(80,speed*6)))/STEP)*STEP;tick(Math.min(8,Math.abs(tooth()-was)));place();}};
 addEventListener("pointerup",end);addEventListener("pointercancel",end);
 addEventListener("click",e=>{if(dragged){dragged=false;e.stopPropagation();e.preventDefault();}},true);
 document.addEventListener("click",e=>{if(e.target.closest("#ball"))set(!isOpen);else if(isOpen)setTimeout(()=>set(false),e.target.closest(".nav-tabs .tab-btn")?220:0);});
@@ -1595,7 +1601,7 @@ function punish(){
   const modal=$("modal");if(modal.classList.contains("show")||document.querySelector("dialog[open]"))return;
   const hit=[];let xp=0,gold=0;
   const test=(x,name,loss)=>{if(!x.due||x.punished===x.due)return;if(Date.now()<Math.max(+new Date(x.due),state.punishSince)+GRACE)return;x.punished=x.due;hit.push(`${name}: −${loss.xp} XP, −${loss.gold} gold`);xp+=loss.xp;gold+=loss.gold;};
-  state.todos.forEach(t=>{if(!t.done)test(t,t.text,TIERS[t.tier]||TIERS.med);});
+  state.todos.forEach(t=>{if(!t.done&&!t.bonus)test(t,t.text,rewardOf(t));});
   state.gates.forEach(g=>{if(!g.steps.every(s=>s.done))test(g,g.name,GATE[g.diff]||GATE.D);});
   if(!hit.length)return;
   state.totalXp=Math.max(0,state.totalXp-xp);state.gold=Math.max(0,state.gold-gold);saveState();render();
@@ -1691,7 +1697,7 @@ bang.onclick=()=>{
   n.forEach(x=>x.read=true);saveState();badge();$("noticeDlg").showModal();
 };
 function info(t){
-  const r=TIERS[t.tier]||TIERS.med;
+  const r=rewardOf(t);
   const rows=[["Priority",{low:"Low",med:"Medium",high:"High"}[t.tier]],["Difficulty",levelOf(t)],["Category",t.cat],["Deadline",t.due?when(t.due):"None"],["Time limit",(t.mins||25)+" min"],["Reward",`+${r.xp} XP, +${r.gold} gold`],["Status",t.done?"Completed":t.due&&new Date(t.due)<Date.now()?"Missed":"Active"]];
   $("questBody").innerHTML=`<h3>${esc(t.text)}</h3>${t.desc?`<p>${esc(t.desc)}</p><br>`:""}<dl>${rows.map(([a,b])=>`<dt>${a}</dt><dd>${esc(String(b))}</dd>`).join("")}</dl>`;
   $("questDlg").showModal();
@@ -1725,7 +1731,7 @@ function show(title,desc,rows){
   $("questBody").innerHTML=`<h3>${esc(title)}</h3>${desc?`<p>${esc(desc)}</p><br>`:""}<dl>${rows.map(([a,b])=>`<dt>${a}</dt><dd>${esc(String(b))}</dd>`).join("")}</dl>`;
   $("questDlg").showModal();
 }
-const task=t=>{const r=TIERS[t.tier]||TIERS.med;show(t.text,t.desc,[["Priority",{low:"Low",med:"Medium",high:"High"}[t.tier]],["Difficulty",levelOf(t)],["Category",t.cat],["Deadline",t.due?when(t.due):"None"],["Time limit",(t.mins||25)+" min"],["Reward",`+${r.xp} XP, +${r.gold} gold`],["Status",t.done?"Completed":t.due&&new Date(t.due)<Date.now()?"Missed":"Active"]]);};
+const task=t=>{const r=rewardOf(t);show(t.text,t.desc,[["Priority",{low:"Low",med:"Medium",high:"High"}[t.tier]],["Difficulty",levelOf(t)],["Category",t.cat],["Deadline",t.due?when(t.due):"None"],["Time limit",(t.mins||25)+" min"],["Reward",`+${r.xp} XP, +${r.gold} gold`],["Status",t.done?"Completed":t.due&&new Date(t.due)<Date.now()?"Missed":"Active"]]);};
 const habit=d=>show(d.text,d.desc,[["Difficulty",levelOf(d)],["Reward",`+${d.xp} XP`],["Streak",(d.streak||0)+" days"],["Comment",needsNote(d)?"Required":"Not needed"],["Today",d.done?"Completed":"Not done"]]);
 const gate=g=>{const r=GATE[g.diff]||GATE.D;show(g.name,g.desc,[["Difficulty",(g.diff||"D")+"-Rank"],["Deadline",g.due?when(g.due):"None"],["Progress",g.steps.filter(x=>x.done).length+" / "+g.steps.length],["Steps",g.steps.map(x=>(x.done?"✓ ":"• ")+x.text).join(", ")],["Reward",`+${r.xp} XP, +${r.gold} gold`]]);};
 const shop=x=>show(x.name,x.desc,[["Cost",x.cost+" gold"],["You have",state.gold+" gold"]]);
@@ -1824,6 +1830,82 @@ Object.keys(SOUNDS).forEach(id=>{
 #tdList .info{position:static;order:3;margin:0}
 #tdList .has-info{padding:8px 0!important}
 </style>
+<style>
+body{padding-top:calc(62px + env(safe-area-inset-top))}
+#gift{position:fixed;left:16px;top:calc(10px + env(safe-area-inset-top));width:46px;height:46px;min-height:0;border-radius:12px;border:2px solid #fbbf24;background:#1c1503;color:#fbbf24;box-shadow:0 0 14px #fbbf2488;z-index:19;display:grid;place-content:center}
+#gift svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
+#gift b{position:absolute;top:-8px;right:-8px;min-width:20px;height:20px;border-radius:10px;background:#f43f5e;color:#fff;font:700 12px/20px sans-serif}
+#gift b:empty{display:none}
+#todoList li.bonus,#tdList li.bonus{border:1.5px solid #fbbf24;background:#2a1f05;box-shadow:0 0 14px #fbbf2455;border-radius:8px}
+#tdList li.bonus{padding:8px!important}
+.bonusTitle{flex:1 1 100%;color:#fbbf24;font:700 12px sans-serif;letter-spacing:.14em}
+#tdList li.bonus{flex-wrap:wrap}
+#todoList .item-card .item-actions,#dailyList .item-card .item-actions{flex:1 1 100%;min-width:0;max-width:100%;flex-wrap:wrap;justify-content:flex-end}
+.light{border:1px solid #fbbf24;border-radius:8px;padding:10px;margin-top:10px}
+.light p{margin:6px 0}
+</style>
+<dialog class="win" id="giftDlg"><div class="winIn"><div class="winHead"><span>!</span><h3>BONUS QUEST</h3></div><div id="giftBody"></div></div></dialog>
+<script>
+(()=>{
+const LIGHT={};
+const group=(why,list)=>list.split("|").forEach(a=>LIGHT[a]=why);
+group("Reset your space so it is easier to focus.","Tidy your desk|Make your bed neatly|Clear one chair of clutter|Sort one drawer|Wipe your desk|Wipe your phone screen and case|Empty a trash bin|Fold some clothes|Hang up loose clothes|Line up your shoes|Clear the dining table|Wash a few dishes|Dry and put away dishes|Wipe the kitchen counter|Sweep one room|Dust one shelf|Clean a mirror|Wipe door handles|Organize your cables|Sort your bag|Clean out your wallet|Arrange your books|Put stray items back|Wipe light switches|Tidy your bedside area|Shake out a mat or rug|Clean the sink|Sort one box of odds and ends|Refill soap or tissue|Prepare tomorrow's clothes|Water the plants|Open a window and air the room|Throw away old receipts|Charge your devices|Clean your keyboard|Organize your pens|Check the fridge for old food|Wipe the table chairs|Collect laundry|Tidy the entrance");
+group("A small movement break wakes up your body.","Stretch your neck and shoulders|Stretch your legs|Stretch your back|Walk around the house|Walk outside|March in place|Do gentle squats|Do wall push-ups|Do calf raises|Do arm circles|Practice balancing on one foot|Do hip circles|Stretch your wrists and hands|Do slow side bends|Walk up and down some stairs|Dance to music you like|Do shoulder rolls|Stand and stretch tall|Practice good posture|Do light jumping jacks|Stretch your ankles|Do seated leg lifts|Shake out your arms and legs|Stretch your chest in a doorway|Do heel-to-toe walking|Step side to side|Do slow lunges|Reach for your toes|Do a gentle full-body warm-up|Take a fresh-air stroll");
+group("Calm your mind and recharge.","Breathe slowly|Rest your eyes|Sit quietly without your phone|Drink a glass of water slowly|Listen to calm music|Look out a window at something far away|Write three things you're grateful for|Write down what is on your mind|Doodle freely|Relax your jaw and shoulders|Notice five things around you|Make a warm drink|Step into some natural light|Watch the sky|Lie down and relax your muscles|Think of one good thing from today|Wash your face mindfully|Enjoy a piece of fruit|Put your phone in another room|Listen to the sounds around you|Plan something to look forward to|Read a favorite quote and reflect|Massage your hands|Take a screen break|Smile and recall a happy memory|Tidy your thoughts into a short list|Sit comfortably and do nothing|Color or sketch something simple|Hum a favorite tune|Praise yourself for one effort");
+group("Grow your knowledge a little at a time.","Read a few pages of a book|Learn a new word|Practice a language|Read a helpful article|Review your notes|Practice handwriting|Do a mental math drill|Solve a word puzzle|Memorize a short saying|Look up something you wondered about|Summarize something you read|Practice typing|Study a map|Learn a fact about another country|Watch a short how-to lesson|Practice spelling|List ideas for a project|Teach yourself a keyboard shortcut|Practice drawing shapes|Read instructions for something you own|Learn a new cooking tip|Practice a speech out loud|Review a past lesson|Learn about a plant or animal|Write questions you want answered|Practice mental recall of your day|Read about a historical event|Learn a basic first aid tip|Practice explaining a topic|Sketch a simple diagram of an idea|Learn a knot|Practice counting in another language|Study a new recipe|Improve one old note|Read the label on something you use|Learn a money-saving tip|Practice pronunciation|Make a flashcard set|Reflect on a mistake and its lesson|Set one learning goal");
+group("Kindness to others counts too.","Send a kind message|Thank someone|Ask a family member about their day|Offer to help with a chore|Check on a friend|Write a short note of appreciation|Compliment someone sincerely|Reply to a message you postponed|Call a relative|Listen to someone without interrupting|Share something encouraging|Prepare a drink for someone|Tidy a shared space|Remember and note a friend's birthday|Offer someone your help|Play briefly with a pet or child|Apologize for a small thing you owe|Invite someone for a short walk|Send a photo that brings back a good memory|Plan a small surprise for someone");
+group("Small admin jobs done now save stress later.","Delete old photos|Clear your downloads folder|Unsubscribe from unwanted emails|Archive old emails|Update your to-do list|Check your calendar|Plan tomorrow's top three|Write a shopping list|Record today's spending|Count your coins|Back up an important file|Remove unused apps|Review your notifications settings|Rename messy files|Check upcoming bills|Plan a simple meal|Prepare your bag for tomorrow|Note one thing to fix at home|Update your contacts|Review this week's goals|Sort your screenshots|Clean up browser tabs|Change a weak password|List items you could give away|Check your supplies|Set a reminder you need|Review your savings goal|Organize your home screen|Write down pending errands|Put documents in one place|Check expiry dates in a cabinet|Plan your next free day|Label something|Mend or set aside a damaged item|Gather items to recycle|Make a packing list|Review a finished task for improvements|Check the weather and plan|Prepare a snack for later|Clear your notes app");
+const MINS=[3,5,8,10,15],PAY={3:{xp:5,gold:2},5:{xp:8,gold:3},8:{xp:10,gold:4},10:{xp:12,gold:5},15:{xp:18,gold:7}};
+const ALL=Object.entries(LIGHT).flatMap(([a,why])=>MINS.map(m=>({text:`${a} (up to ${m} min)`,desc:`${a}. Take up to ${m} minutes. ${why}`,mins:m,reward:PAY[m]})));
+window.LIGHT_COUNT=ALL.length;
+const rand=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),pick=()=>ALL[rand(0,ALL.length-1)];
+const local=ms=>{const d=new Date(ms);return new Date(ms-d.getTimezoneOffset()*6e4).toISOString().slice(0,16);};
+const span=m=>m<60?m+" min":Math.floor(m/60)+" h"+(m%60?" "+m%60+" min":"");
+function addTask(q,extra){state.todos.unshift({id:"q"+Date.now(),text:q.text,desc:q.desc,tier:"low",cat:"General",mins:q.mins,reward:q.reward,done:false,due:"",...extra});saveState();render();}
+
+const gift=document.createElement("button");gift.id="gift";gift.type="button";gift.setAttribute("aria-label","Bonus quests");
+gift.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11h16v10H4zM3 7h18v4H3zM12 7v14M12 7C7 7 7 2 12 7c5-5 5 0 0 0"/></svg><b></b>';document.body.appendChild(gift);
+const badgeIt=()=>gift.querySelector("b").textContent=state.offer?"1":"";
+function body(){
+  const o=state.offer,box=$("giftBody");
+  if(!o){box.innerHTML="<p>No bonus quest right now. Check back later.</p>";return;}
+  box.innerHTML=`<h3>${esc(o.text)}</h3><p>${esc(o.desc)}</p><p><br>Reward: +${o.reward.xp} XP, +${o.reward.gold} gold<br>Time limit: ${span(o.limit)}<br>Offer ends in: ${span(Math.max(1,Math.ceil((o.until-Date.now())/6e4)))}</p><p><br><button type="button" class="btn-primary" id="gYes">Accept</button> <button type="button" class="btn-ghost" id="gNo">Decline</button></p>`;
+  $("gYes").onclick=()=>{if(state.offer!==o||Date.now()>o.until){tickBonus();body();return;}state.offer=null;addTask(o,{bonus:true,due:local(Date.now()+o.limit*6e4)});badgeIt();$("giftDlg").close();};
+  $("gNo").onclick=()=>{state.offer=null;saveState();badgeIt();$("giftDlg").close();};
+}
+gift.onclick=()=>{tickBonus();body();$("giftDlg").showModal();if(window.sfx)sfx("popup");};
+const x=document.createElement("button");x.type="button";x.className="x";x.textContent="×";x.setAttribute("aria-label","Close");x.onclick=()=>$("giftDlg").close();$("giftDlg").prepend(x);
+if(!state.nextBonus)state.nextBonus=Date.now()+rand(1,5)*6e4;
+function tickBonus(){
+  const now=Date.now();let changed=false;
+  if(state.offer&&now>state.offer.until){state.offer=null;changed=true;}
+  const gone=state.todos.filter(t=>t.bonus&&!t.done&&+new Date(t.due)<now);
+  if(gone.length){state.todos=state.todos.filter(t=>!gone.includes(t));changed=true;popup("Bonus quest expired",gone.map(t=>t.text).join("\n"));}
+  if(!state.offer&&now>=state.nextBonus){const q=pick();state.offer={...q,until:now+rand(15,60)*6e4,limit:rand(2,12)*15};state.nextBonus=now+rand(60,240)*6e4;changed=true;}
+  if(changed){saveState();render();}
+  badgeIt();
+}
+
+const free=$("suggestBtn").onclick;
+$("suggestBtn").onclick=()=>{
+  free();
+  const card=document.createElement("div");card.className="light";$("suggestion").appendChild(card);
+  const show=()=>{const fit=ALL.filter(q=>q.mins<=(+$("freeMins").value||25)),q=fit[rand(0,fit.length-1)];
+    if(!q){card.textContent="No light quest is short enough. Try 3 minutes or more.";return;}
+    card.innerHTML=`<b>Light quest: ${esc(q.text)}</b><p>${esc(q.desc)}<br>+${q.reward.xp} XP, +${q.reward.gold} gold</p><button type="button" class="btn-primary">Accept</button> <button type="button" class="btn-ghost">Another</button>`;
+    const [yes,next]=card.querySelectorAll("button");next.onclick=show;yes.onclick=()=>{addTask(q);card.textContent="Added to your tasks.";};};
+  show();
+};
+
+const base=render;render=function(){
+  base();
+  const label=li=>{if(li.querySelector(":scope>.bonusTitle"))return;li.classList.add("bonus");const h=document.createElement("div");h.className="bonusTitle";h.textContent="★ BONUS QUEST";li.prepend(h);};
+  [...$("todoList").children].forEach((li,i)=>{const t=state.todos[i];if(!t||!t.reward)return;const chip=[...li.querySelectorAll(".item-actions span")].find(c=>/XP/.test(c.textContent));if(chip)chip.textContent=`+${t.reward.xp}XP / +${t.reward.gold}G`;if(t.bonus)label(li);});
+  [...$("tdList").children].forEach(li=>{const n=li.querySelector("span");if(n&&state.todos.some(t=>t.bonus&&!t.done&&t.text===n.textContent))label(li);});
+};
+render();tickBonus();setInterval(tickBonus,20000);
+})();
+</script>
 <script>
 (()=>{
 const box=document.createElement("section"); box.className="sys-frame";
