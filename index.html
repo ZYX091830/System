@@ -590,6 +590,7 @@ button{min-height:40px;touch-action:manipulation}
     <button class="tab-btn active" data-tab="today">Today</button>
     <button class="tab-btn" data-tab="todos">Tasks</button>
     <button class="tab-btn" data-tab="dailies">Habits</button>
+    <button class="tab-btn" data-tab="journal">Journal</button>
     <button class="tab-btn" data-tab="focus">Focus</button>
     <button class="tab-btn" data-tab="gates">Gates</button>
     <button class="tab-btn" data-tab="shop">Rewards</button>
@@ -600,6 +601,7 @@ button{min-height:40px;touch-action:manipulation}
 
   <!-- TAB 1: ONE-OFF TASKS (TO-DOS) -->
   <section id="tab-today" class="sys-frame tab-panel active"><div id="cal"></div><div class="tdHead"><b>Today</b><button type="button" class="btn-primary" id="tdAdd" aria-label="Add task">+</button></div><ul id="tdList" class="item-list"></ul></section>
+  <section id="tab-journal" class="sys-frame tab-panel"><div class="panel-title">Journal</div><ul id="journalList" class="item-list"></ul></section>
   <section id="tab-todos" class="sys-frame tab-panel">
     <div class="panel-header">
       <span class="panel-title">Quest Queue (To-Dos)</span>
@@ -1364,7 +1366,7 @@ const nav=document.querySelector(".nav-tabs"),ball=document.createElement("butto
 ball.type="button";ball.id="ball";ball.setAttribute("aria-label","Menu");
 const scrim=document.createElement("div"),ticks=document.createElement("b");scrim.id="scrim";ticks.id="ticks";
 const tabs=[...nav.querySelectorAll(".tab-btn")];
-const IC={today:"M4 5h16v16H4zM4 10h16M8 3v4M16 3v4",todos:"M4 4h16v16H4zM8 12l3 3 5-6",dailies:"M20 12a8 8 0 1 1-3-6M20 4v5h-5",focus:"M12 3a9 9 0 1 0 .1 0M12 8a4 4 0 1 0 .1 0M12 12h.1",shop:"M4 10h16v11H4zM3 7h18v3H3zM12 7v14M12 7C7 7 7 2 12 7c5-5 5 0 0 0",gates:"M5 21V9a7 7 0 0 1 14 0v12M3 21h18M12 21v-9",stats:"M4 20h17M7 20v-7M12 20V5M17 20v-10",money:"M3 7h18v13H3zM3 7l13-4v4M16 13h5",fit:"M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"};
+const IC={journal:"M6 3h13v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM4 18h15M8 8h7M8 12h7",today:"M4 5h16v16H4zM4 10h16M8 3v4M16 3v4",todos:"M4 4h16v16H4zM8 12l3 3 5-6",dailies:"M20 12a8 8 0 1 1-3-6M20 4v5h-5",focus:"M12 3a9 9 0 1 0 .1 0M12 8a4 4 0 1 0 .1 0M12 12h.1",shop:"M4 10h16v11H4zM3 7h18v3H3zM12 7v14M12 7C7 7 7 2 12 7c5-5 5 0 0 0",gates:"M5 21V9a7 7 0 0 1 14 0v12M3 21h18M12 21v-9",stats:"M4 20h17M7 20v-7M12 20V5M17 20v-10",money:"M3 7h18v13H3zM3 7l13-4v4M16 13h5",fit:"M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"};
 tabs.forEach((t,i)=>{const ic=document.createElement("i"),sp=document.createElement("span"),k=tabs.length-1-i;sp.textContent=t.textContent;ic.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[t.dataset.tab]}"/></svg>`;t.replaceChildren(ic,sp);});
 nav.prepend(ticks);document.body.append(scrim,nav,ball);
 const N=tabs.length,STEP=30,LOOP=N*STEP,R=185,MID=-45;let rot=0,isOpen=false;
@@ -1419,7 +1421,7 @@ render=function(){
   drawAccts();
   const sel=$("todoCat"),cur=sel.value;sel.replaceChildren(...Object.keys(cats()).map(c=>new Option(c,c)));sel.value=cur in cats()?cur:"General";
   each("todoList",state.todos,t=>edit([["text","Task",t.text],["cat","Category",t.cat,0,Object.keys(cats())],["tier","Priority",t.tier,0,["low","med","high"]],["mins","Minutes",t.mins||25,"number"],["due","Due",t.due||"","datetime-local"]],v=>{if(t.done){bump(cats()[t.cat]||"Execution",-1);bump(cats()[v.cat]||"Execution",1);}Object.assign(t,v,{mins:+v.mins||25});}));
-  each("dailyList",state.dailies,d=>edit([["text","Habit",d.text],["xp","XP",d.xp,0,["15","25","40"]]],v=>Object.assign(d,{text:v.text,xp:+v.xp})));
+  each("dailyList",state.dailies,d=>edit([["text","Habit",d.text],["xp","XP",d.xp,0,["15","25","40"]],["note","Needs a comment",needsNote(d)?"yes":"no",0,["yes","no"]]],v=>Object.assign(d,{text:v.text,xp:+v.xp,note:v.note})));
   each("shopList",state.shop,s=>edit([["name","Reward",s.name],["cost","Gold cost",s.cost,"number"]],v=>Object.assign(s,{name:v.name,cost:+v.cost})));
   each("gateList",state.gates,g=>edit([["name","Project",g.name],["steps","Steps, separated by commas",g.steps.map(x=>x.text).join(", ")]],v=>{const names=v.steps.split(",").map(x=>x.trim()).filter(Boolean);if(!names.length)return;g.name=v.name;g.steps=names.map((text,i)=>({text,done:(g.steps.find(x=>x.text===text)||(names.length===g.steps.length&&g.steps[i])||{}).done||false}));}));
   $("moneyView").querySelectorAll("[data-del]").forEach(del=>{const m=state.money[+del.dataset.del];
@@ -1485,6 +1487,45 @@ function check(){
 }
 check();setInterval(check,30000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)check();});
+})();
+</script>
+<style>
+#noteDlg{margin:auto;width:min(92vw,420px);padding:18px;background:#0e0a24;color:#f0f9ff;border:1px solid #8b5cf6}
+#noteDlg textarea{width:100%;margin:10px 0;box-sizing:border-box}
+#journalList li{padding:12px 0;border-bottom:1px solid #8b5cf655}
+#journalList p{white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0 8px}
+</style>
+<dialog id="noteDlg"><form method="dialog"><b id="noteTitle"></b><textarea id="noteText" class="sys-input" rows="6" placeholder="What did you learn or notice?"></textarea><button class="btn-primary" id="noteOk" value="ok">Save</button> <button class="btn-ghost" value="no">Cancel</button></form></dialog>
+<script>
+function needsNote(d){return d.note?d.note==="yes":/bible/i.test(d.text);}
+(()=>{
+const dlg=$("noteDlg"),text=$("noteText"),ok=$("noteOk");
+const journal=()=>state.journal||(state.journal=[]);
+function write(title,value,save){
+  $("noteTitle").textContent=title;text.value=value;ok.disabled=!value.trim();dlg.returnValue="";
+  dlg.onclose=()=>{if(dlg.returnValue==="ok"&&text.value.trim())save(text.value.trim());};
+  dlg.showModal();
+}
+text.oninput=()=>ok.disabled=!text.value.trim();
+addEventListener("click",e=>{
+  const main=e.target.closest("#dailyList .item-main");if(!main)return;
+  const d=state.dailies[[...$("dailyList").children].indexOf(main.closest("li"))];
+  if(!d||d.done||!needsNote(d)||journal().some(j=>j.id===d.id&&j.date===getToday()))return;
+  e.stopPropagation();
+  write(d.text,"",v=>{journal().unshift({id:d.id,habit:d.text,date:getToday(),text:v});saveState();const i=state.dailies.indexOf(d);if(i>=0)$("dailyList").children[i].querySelector(".item-main").click();});
+},true);
+function draw(){
+  const ul=$("journalList");ul.innerHTML=journal().length?"":'<li class="empty-state">No comments yet. Tick your reading habit to write one.</li>';
+  journal().forEach(j=>{
+    const li=document.createElement("li");li.innerHTML=`<small>${esc(j.date)} · ${esc(j.habit)}</small><p>${esc(j.text)}</p><button type="button" class="btn-ghost">Edit</button> <button type="button" class="btn-ghost">Delete</button>`;
+    const [ed,del]=li.querySelectorAll("button");
+    ed.onclick=()=>write(j.habit,j.text,v=>{j.text=v;saveState();draw();});
+    del.onclick=()=>{if(confirm("Delete this comment?")){state.journal.splice(state.journal.indexOf(j),1);saveState();draw();}};
+    ul.appendChild(li);
+  });
+}
+const base=render;render=function(){base();draw();};
+render();
 })();
 </script>
 <script>
