@@ -874,7 +874,7 @@ button{min-height:40px;touch-action:manipulation}
         `;
         li.querySelector(".item-main").addEventListener("click", () => {
           t.done = !t.done;
-          bump({ Study: "Intellect", Personal: "Vitality" }[t.cat] || "Execution", t.done ? 1 : -1);
+          bump(cats()[t.cat] || "Execution", t.done ? 1 : -1);
           grantRewards(t.done ? info.xp : -info.xp, t.done ? info.gold : -info.gold);
           saveState();
           render();
@@ -1138,6 +1138,7 @@ button{min-height:40px;touch-action:manipulation}
   });
 
   function rankOf(l) { return l >= 45 ? "S" : l >= 30 ? "A" : l >= 20 ? "B" : l >= 10 ? "C" : l >= 5 ? "D" : "E"; }
+  function cats() { return state.cats || (state.cats = { General: "Execution", Work: "Execution", Study: "Intellect", Personal: "Vitality" }); }
   function bump(k, n) { state.stats[k] = Math.max(10, state.stats[k] + n); }
   function popup(title, text) {
     document.getElementById("modalTitle").textContent = title;
@@ -1205,7 +1206,7 @@ button{min-height:40px;touch-action:manipulation}
   const $ = id => document.getElementById(id);
   let audio;
   function tone(notes) {
-    if (!state.sound) return;
+    return; // sounds are handled in one place below
     try {
       audio = audio || new AudioContext(); audio.resume();
       notes.forEach((f, i) => {
@@ -1334,11 +1335,15 @@ button{min-height:40px;touch-action:manipulation}
   render();
 </script>
 <style>
-body{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
-.nav-tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;grid-template-columns:repeat(5,1fr);padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:#030712;border-top:1px solid var(--cyan-dim)}
-.nav-tabs .tab-btn{min-height:48px;letter-spacing:0;text-transform:none}
-#more{position:absolute;right:8px;bottom:100%;display:grid;gap:6px;padding:6px;background:#030712;border:1px solid var(--cyan-dim);min-width:150px}
-#more[hidden]{display:none}
+body{padding-bottom:110px}
+#ball{position:fixed;right:16px;bottom:calc(20px + env(safe-area-inset-bottom));width:60px;height:60px;border-radius:50%;z-index:21;border:2px solid #00f0ff;background:radial-gradient(circle at 35% 35%,#38bdf8,#071126 70%);color:#fff;font-size:24px;box-shadow:0 0 18px #00f0ff88}
+.nav-tabs{position:fixed;right:16px;left:auto;bottom:calc(90px + env(safe-area-inset-bottom));z-index:21;display:flex;flex-direction:column;gap:6px;width:160px;max-height:70vh;overflow:auto;margin:0;padding:8px;background:#030712;border:1px solid var(--cyan-dim)}
+.nav-tabs[hidden]{display:none}
+.nav-tabs .tab-btn{min-height:44px;flex:none}
+#modal{z-index:30}
+#modal.warn *{border-color:#f43f5e}
+#modal.warn #modalTitle{color:#f43f5e}
+#modalText{white-space:pre-line}
 #editDlg{margin:auto;width:min(92vw,420px);padding:18px;background:#071126;color:#f0f9ff;border:1px solid #00f0ff}
 #editDlg label{display:block;margin-bottom:10px}
 #editDlg input,#editDlg select{width:100%;margin-top:4px}
@@ -1346,12 +1351,9 @@ body{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
 <dialog id="editDlg"><form method="dialog"><div id="editFields"></div><button class="btn-primary" value="ok">Save changes</button> <button class="btn-ghost" value="no" formnovalidate>Cancel</button></form></dialog>
 <script>
 (()=>{
-const nav=document.querySelector(".nav-tabs"),more=document.createElement("div"),btn=document.createElement("button");
-more.id="more";more.hidden=true;btn.type="button";btn.className="tab-btn";btn.textContent="More";
-["shop","gates","stats","money","fit"].forEach(t=>more.appendChild(nav.querySelector(`[data-tab="${t}"]`)));
-nav.append(btn,more);
-document.addEventListener("click",e=>{const b=e.target.closest(".nav-tabs .tab-btn");if(b===btn){more.hidden=!more.hidden;return;}more.hidden=true;if(b)btn.classList.toggle("active",more.contains(b));});
-
+const nav=document.querySelector(".nav-tabs"),ball=document.createElement("button");
+ball.type="button";ball.id="ball";ball.textContent="☰";ball.setAttribute("aria-label","Menu");nav.hidden=true;document.body.append(nav,ball);
+document.addEventListener("click",e=>{if(e.target.closest("#ball")){nav.hidden=!nav.hidden;return;}nav.hidden=true;});
 const dlg=$("editDlg");
 function edit(fields,save){
   const box=$("editFields");box.innerHTML="";
@@ -1367,10 +1369,13 @@ function edit(fields,save){
 }
 function button(parent,fn){const b=document.createElement("button");b.type="button";b.className="btn-ghost";b.textContent="Edit";b.onclick=e=>{e.stopPropagation();fn();};parent.prepend(b);}
 function each(id,arr,fn){[...$(id).children].forEach((li,i)=>{const x=arr[i];if(x&&!li.classList.contains("empty-state"))button(li.querySelector(".item-actions")||li.querySelector(".xp-row")||li,()=>fn(x));});}
+const catBtn=document.createElement("button");catBtn.type="button";catBtn.className="btn-ghost";catBtn.textContent="+ Category / remove";$("todoForm").after(catBtn);
+catBtn.onclick=()=>edit([["act","Action","add",0,["add","remove"]],["name","Category name",""],["stat","Stat it raises","Execution",0,["Focus","Discipline","Intellect","Execution","Vitality"]]],v=>{if(!v.name)return;if(v.act==="add")cats()[v.name]=v.stat;else if(v.name!=="General")delete cats()[v.name];});
 const base=render;
 render=function(){
   base();
-  each("todoList",state.todos,t=>edit([["text","Task",t.text],["cat","Category",t.cat,0,["General","Work","Study","Personal"]],["tier","Priority",t.tier,0,["low","med","high"]],["mins","Minutes",t.mins||25,"number"],["due","Due",t.due||"","datetime-local"]],v=>Object.assign(t,v,{mins:+v.mins||25})));
+  const sel=$("todoCat"),cur=sel.value;sel.replaceChildren(...Object.keys(cats()).map(c=>new Option(c,c)));sel.value=cur in cats()?cur:"General";
+  each("todoList",state.todos,t=>edit([["text","Task",t.text],["cat","Category",t.cat,0,Object.keys(cats())],["tier","Priority",t.tier,0,["low","med","high"]],["mins","Minutes",t.mins||25,"number"],["due","Due",t.due||"","datetime-local"]],v=>{if(t.done){bump(cats()[t.cat]||"Execution",-1);bump(cats()[v.cat]||"Execution",1);}Object.assign(t,v,{mins:+v.mins||25});}));
   each("dailyList",state.dailies,d=>edit([["text","Habit",d.text],["xp","XP",d.xp,0,["15","25","40"]]],v=>Object.assign(d,{text:v.text,xp:+v.xp})));
   each("shopList",state.shop,s=>edit([["name","Reward",s.name],["cost","Gold cost",s.cost,"number"]],v=>Object.assign(s,{name:v.name,cost:+v.cost})));
   each("gateList",state.gates,g=>edit([["name","Project",g.name],["steps","Steps, separated by commas",g.steps.map(x=>x.text).join(", ")]],v=>{const names=v.steps.split(",").map(x=>x.trim()).filter(Boolean);if(!names.length)return;g.name=v.name;g.steps=names.map((text,i)=>({text,done:(g.steps.find(x=>x.text===text)||(names.length===g.steps.length&&g.steps[i])||{}).done||false}));}));
@@ -1407,6 +1412,35 @@ $("tdAdd").onclick=()=>{document.querySelector('[data-tab="todos"]').click();$("
 const base=render;render=function(){base();draw();};
 document.querySelector('[data-tab="today"]').addEventListener("click",draw);
 render();
+})();
+</script>
+<script>
+(()=>{
+let ac,pending=false;
+const T={tap:[[660,.05]],done:[[660,.08],[990,.14]],del:[[300,.08],[180,.12]],menu:[[440,.05],[880,.07]],popup:[[520,.1],[780,.1],[1040,.2]],warn:[[880,.18],[440,.18],[880,.18],[440,.25]]};
+function play(n){
+  if(!state.sound)return;
+  ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();
+  let t=ac.currentTime;
+  T[n].forEach(([f,d])=>{const o=ac.createOscillator(),g=ac.createGain();o.type=n==="warn"?"square":"triangle";o.frequency.value=f;g.gain.setValueAtTime(n==="warn"?.12:.2,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d);t+=d;});
+}
+document.addEventListener("click",e=>{
+  if(pending){pending=false;play("warn");return;}
+  const x=e.target.closest("button,.item-main,.check-box,select,input,#playerName");if(!x)return;
+  play(x.closest(".item-main,#tdList,[data-done]")?"done":x.closest(".btn-del")?"del":x.closest("#ball,.tab-btn")?"menu":"tap");
+},true);
+const modal=$("modal");let open=false;
+new MutationObserver(()=>{const on=modal.classList.contains("show");if(on&&!open){if(!modal.classList.contains("warn"))play("popup");}if(!on)modal.classList.remove("warn");open=on;}).observe(modal,{attributes:true,attributeFilter:["class"]});
+function check(){
+  if(modal.classList.contains("show")||$("editDlg").open)return;
+  const late=[],soon=[];
+  state.todos.forEach(t=>{if(t.done||!t.due)return;const left=new Date(t.due)-Date.now();const stage=left<0?"late":left<36e5?"hour":left<864e5?"day":"";if(!stage||t.warned===stage+t.due)return;t.warned=stage+t.due;(stage==="late"?late:soon).push(stage==="late"?`Overdue: ${t.text}`:`Due within ${stage==="hour"?"1 hour":"24 hours"}: ${t.text}`);});
+  if(!late.length&&!soon.length)return;
+  saveState();modal.classList.add("warn");popup(late.length?"⚠ Warning: deadline passed":"⚠ Warning: deadline near",[...late,...soon].join("\n"));
+  play("warn");if(!ac||ac.state!=="running")pending=true;
+}
+check();setInterval(check,30000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)check();});
 })();
 </script>
 <script>
