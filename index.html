@@ -1450,9 +1450,9 @@ render=function(){
   drawAccts();
   const sel=$("todoCat"),cur=sel.value;sel.replaceChildren(...Object.keys(cats()).map(c=>new Option(c,c)));sel.value=cur in cats()?cur:"General";
   each("todoList",state.todos,t=>edit([["text","Task",t.text],["cat","Category",t.cat,0,Object.keys(cats())],["tier","Priority",t.tier,0,["low","med","high"]],["mins","Minutes",t.mins||25,"number"],["due","Due",t.due||"","datetime-local"],["rank","Difficulty",t.rank||"D",0,Object.keys(GATE)],["desc","Description (optional)",t.desc||"","textarea"]],v=>{if(t.done){bump(cats()[t.cat]||"Execution",-1);bump(cats()[v.cat]||"Execution",1);}Object.assign(t,v,{mins:+v.mins||25});}));
-  each("dailyList",state.dailies,d=>edit([["text","Habit",d.text],["xp","XP",d.xp,0,["15","25","40"]],["note","Needs a comment",needsNote(d)?"yes":"no",0,["yes","no"]]],v=>Object.assign(d,{text:v.text,xp:+v.xp,note:v.note})));
-  each("shopList",state.shop,s=>edit([["name","Reward",s.name],["cost","Gold cost",s.cost,"number"]],v=>Object.assign(s,{name:v.name,cost:+v.cost})));
-  each("gateList",state.gates,g=>edit([["name","Project",g.name],["steps","Steps, separated by commas",g.steps.map(x=>x.text).join(", ")],["due","Deadline",g.due||"","datetime-local"],["diff","Rank",g.diff||"D",0,Object.keys(GATE)]],v=>{const names=v.steps.split(",").map(x=>x.trim()).filter(Boolean);if(!names.length)return;g.name=v.name;g.due=v.due;g.diff=v.diff;g.steps=names.map((text,i)=>({text,done:(g.steps.find(x=>x.text===text)||(names.length===g.steps.length&&g.steps[i])||{}).done||false}));}));
+  each("dailyList",state.dailies,d=>edit([["text","Habit",d.text],["xp","XP",d.xp,0,["15","25","40"]],["note","Needs a comment",needsNote(d)?"yes":"no",0,["yes","no"]],["desc","Description (optional)",d.desc||"","textarea"]],v=>Object.assign(d,{text:v.text,xp:+v.xp,note:v.note,desc:v.desc})));
+  each("shopList",state.shop,s=>edit([["name","Reward",s.name],["cost","Gold cost",s.cost,"number"],["desc","Description (optional)",s.desc||"","textarea"]],v=>Object.assign(s,{name:v.name,cost:+v.cost,desc:v.desc})));
+  each("gateList",state.gates,g=>edit([["name","Project",g.name],["steps","Steps, separated by commas",g.steps.map(x=>x.text).join(", ")],["due","Deadline",g.due||"","datetime-local"],["diff","Rank",g.diff||"D",0,Object.keys(GATE)],["desc","Description (optional)",g.desc||"","textarea"]],v=>{const names=v.steps.split(",").map(x=>x.trim()).filter(Boolean);if(!names.length)return;g.name=v.name;g.due=v.due;g.diff=v.diff;g.desc=v.desc;g.steps=names.map((text,i)=>({text,done:(g.steps.find(x=>x.text===text)||(names.length===g.steps.length&&g.steps[i])||{}).done||false}));}));
   $("moneyView").querySelectorAll("[data-del]").forEach(del=>{const m=state.money[+del.dataset.del];
     if(m.type==="transfer"){del.previousSibling.textContent=`${m.amt.toFixed(2)} `;del.parentElement.previousElementSibling.textContent=`${m.date} ${m.from} → ${m.to}`;return;}del.before(` ${m.acct&&accts().includes(m.acct)?m.acct:accts()[0]} `);button(del.parentElement,()=>edit([["acct","Account",m.acct||accts()[0],0,accts()],["type","in = income, out = expense",m.type,0,["out","in"]],["amt","Amount",m.amt,"number"],["cat","Category",m.cat]],v=>Object.assign(m,{acct:v.acct,type:v.type,amt:+v.amt,cat:v.cat})));});
 };
@@ -1664,10 +1664,10 @@ dialog .x{position:absolute;top:6px;right:8px;width:36px;height:36px;min-height:
 const bang=document.createElement("button");bang.id="bang";bang.type="button";bang.setAttribute("aria-label","Notifications");bang.innerHTML="!<b></b>";document.body.appendChild(bang);
 const when=v=>new Date(v).toLocaleString("en",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
 const missed=()=>[...state.todos.filter(t=>!t.done&&t.due&&new Date(t.due)<Date.now()).map(t=>({name:t.text,due:t.due})),...state.gates.filter(g=>g.due&&new Date(g.due)<Date.now()&&!g.steps.every(x=>x.done)).map(g=>({name:"Gate: "+g.name,due:g.due}))];
-window.badge=()=>{const n=(state.notices||[]).filter(x=>!x.read).length||missed().length;bang.querySelector("b").textContent=n||"";};
+window.badge=()=>{const n=(state.notices||[]).filter(x=>!x.read).length||missed().length+(state.penalty?1:0);bang.querySelector("b").textContent=n||"";};
 bang.onclick=()=>{
   const m=missed(),n=state.notices||[];
-  $("noticeBody").innerHTML=(m.length?"<section><b>Missed quests</b>"+m.map(x=>`<p>${esc(x.name)}<br><small>Was due ${when(x.due)}</small></p>`).join("")+"</section>":"")+n.map(x=>`<section><b>${esc(x.title)}</b><p>${esc(x.text)}</p><small>${when(x.time)}</small></section>`).join("")+(n.length?'<button type="button" class="btn-ghost" id="nClear">Clear notices</button>':m.length?"":"<p>No notifications.</p>");
+  $("noticeBody").innerHTML=(state.penalty?"<section><b>Penalty quest</b><p>You missed a daily quest. Finish one focus session today or lose 50 XP.</p></section>":"")+(m.length?"<section><b>Missed quests</b>"+m.map(x=>`<p>${esc(x.name)}<br><small>Was due ${when(x.due)}</small></p>`).join("")+"</section>":"")+n.map(x=>`<section><b>${esc(x.title)}</b><p>${esc(x.text)}</p><small>${when(x.time)}</small></section>`).join("")+(n.length?'<button type="button" class="btn-ghost" id="nClear">Clear notices</button>':m.length||state.penalty?"":"<p>No notifications.</p>");
   if($("nClear"))$("nClear").onclick=()=>{state.notices=[];saveState();badge();$("noticeDlg").close();};
   n.forEach(x=>x.read=true);saveState();badge();$("noticeDlg").showModal();
 };
@@ -1677,13 +1677,6 @@ function info(t){
   $("questBody").innerHTML=`<h3>${esc(t.text)}</h3>${t.desc?`<p>${esc(t.desc)}</p><br>`:""}<dl>${rows.map(([a,b])=>`<dt>${a}</dt><dd>${esc(String(b))}</dd>`).join("")}</dl>`;
   $("questDlg").showModal();
 }
-addEventListener("click",e=>{
-  const a=e.target.closest("#todoList .item-main"),c=e.target.closest("#tdList li");
-  let t;
-  if(a&&!e.target.closest(".check-box"))t=state.todos[[...$("todoList").children].indexOf(a.closest("li"))];
-  else if(c&&!e.target.closest("button"))t=state.todos.find(x=>!x.done&&x.text===c.querySelector("span").textContent);
-  if(t){e.stopPropagation();info(t);}
-},true);
 const form=$("todoForm"),desc=document.createElement("textarea"),rank=document.createElement("select");
 desc.className="sys-input";desc.rows=3;desc.placeholder="Description (optional)";rank.className="sys-select";rank.setAttribute("aria-label","Difficulty");
 Object.keys(GATE).forEach(x=>rank.add(new Option(x+"-Rank difficulty",x,x==="D",x==="D")));
@@ -1694,6 +1687,53 @@ form.addEventListener("submit",()=>{const t=state.todos.find(x=>!before.has(x));
 document.querySelectorAll("dialog").forEach(dlg=>{const x=document.createElement("button");x.type="button";x.className="x";x.textContent="×";x.setAttribute("aria-label","Close");x.onclick=()=>dlg.close();dlg.prepend(x);});
 const base=render;render=function(){base();badge();};
 badge();setInterval(badge,30000);
+})();
+</script>
+<style>
+#penaltyBox{display:none!important}
+#bang{left:22px;bottom:calc(28px + env(safe-area-inset-bottom));width:44px;height:44px;border-radius:8px;border:2px solid #ff6b81;background:#b3122e;box-shadow:0 0 18px #f43f5ecc;transform:rotate(45deg);min-height:0}
+#bang span{display:block;transform:rotate(-45deg)}
+#bang b{transform:rotate(-45deg);top:-12px;right:8px;background:#fff;color:#b3122e}
+.has-info{position:relative}
+#todoList .has-info,#dailyList .has-info,#gateList .has-info,#shopList .has-info,#moneyView .has-info,#routineView .has-info,#tdList .has-info{padding-left:26px}
+.info{position:absolute;top:-6px;left:-6px;width:28px;height:28px;min-height:0;padding:0;border-radius:50%;border:1.5px solid #4cc9ff;background:#04122b;color:#7fd4ff;font:700 15px/1 sans-serif;z-index:2}
+</style>
+<script>
+(()=>{
+$("bang").innerHTML="<span>!</span><b></b>";
+const when=v=>new Date(v).toLocaleString("en",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
+function show(title,desc,rows){
+  $("questBody").innerHTML=`<h3>${esc(title)}</h3>${desc?`<p>${esc(desc)}</p><br>`:""}<dl>${rows.map(([a,b])=>`<dt>${a}</dt><dd>${esc(String(b))}</dd>`).join("")}</dl>`;
+  $("questDlg").showModal();
+}
+const task=t=>{const r=TIERS[t.tier]||TIERS.med;show(t.text,t.desc,[["Priority",{low:"Low",med:"Medium",high:"High"}[t.tier]],["Difficulty",(t.rank||"D")+"-Rank"],["Category",t.cat],["Deadline",t.due?when(t.due):"None"],["Time limit",(t.mins||25)+" min"],["Reward",`+${r.xp} XP, +${r.gold} gold`],["Status",t.done?"Completed":t.due&&new Date(t.due)<Date.now()?"Missed":"Active"]]);};
+const habit=d=>show(d.text,d.desc,[["Reward",`+${d.xp} XP`],["Streak",(d.streak||0)+" days"],["Comment",needsNote(d)?"Required":"Not needed"],["Today",d.done?"Completed":"Not done"]]);
+const gate=g=>{const r=GATE[g.diff]||GATE.D;show(g.name,g.desc,[["Difficulty",(g.diff||"D")+"-Rank"],["Deadline",g.due?when(g.due):"None"],["Progress",g.steps.filter(x=>x.done).length+" / "+g.steps.length],["Steps",g.steps.map(x=>(x.done?"✓ ":"• ")+x.text).join(", ")],["Reward",`+${r.xp} XP, +${r.gold} gold`]]);};
+const shop=x=>show(x.name,x.desc,[["Cost",x.cost+" gold"],["You have",state.gold+" gold"]]);
+const money=m=>show(m.cat||"Entry","",[["Type",{in:"Income",out:"Expense",transfer:"Transfer"}[m.type]],["Amount",m.amt.toFixed(2)],["Account",m.type==="transfer"?`${m.from} → ${m.to}`:m.acct||(state.accounts||["Cash"])[0]],["Date",m.date]]);
+const workout=r=>show(r.name,r.ex,[["Minutes",r.mins],["Times done",r.count||0],["Last done",r.last||"Never"]]);
+function mark(el,fn){
+  if(!el||el.classList.contains("empty-state")||el.querySelector(":scope>.info"))return;
+  const b=document.createElement("button");b.type="button";b.className="info";b.textContent="?";b.setAttribute("aria-label","Details");
+  b.onclick=e=>{e.stopPropagation();fn();};el.classList.add("has-info");el.prepend(b);
+}
+function decorate(){
+  [["todoList",state.todos,task],["dailyList",state.dailies,habit],["gateList",state.gates,gate],["shopList",state.shop,shop]].forEach(([id,arr,fn])=>[...$(id).children].forEach((li,i)=>{if(arr[i])mark(li,()=>fn(arr[i]));}));
+  $("moneyView").querySelectorAll("[data-del]").forEach(d=>{const m=state.money[+d.dataset.del];if(m)mark(d.parentElement.parentElement,()=>money(m));});
+  $("routineView").querySelectorAll("[data-del]").forEach(d=>{const r=state.routines[+d.dataset.del];if(r)mark(d.closest(".row"),()=>workout(r));});
+  [...$("tdList").children].forEach(li=>{const n=li.querySelector("span");if(!n)return;const t=state.todos.find(x=>!x.done&&x.text===n.textContent),d=state.dailies.find(x=>!x.done&&x.text===n.textContent);if(d||t)mark(li,()=>d?habit(d):task(t));});
+}
+["dailyForm","gateForm","shopForm"].forEach(id=>{
+  const form=$(id),key={dailyForm:"dailies",gateForm:"gates",shopForm:"shop"}[id],desc=document.createElement("textarea");
+  desc.className="sys-input";desc.rows=3;desc.placeholder="Description (optional)";form.querySelector('[type="submit"],button:not([type])').before(desc);
+  let before,value;
+  form.addEventListener("submit",()=>{before=new Set(state[key]);value=desc.value.trim();},true);
+  form.addEventListener("submit",()=>{const x=state[key].find(y=>!before.has(y));if(x){x.desc=value;desc.value="";saveState();render();}});
+});
+const base=render;render=function(){base();decorate();};
+document.querySelector('[data-tab="today"]').addEventListener("click",decorate);
+document.addEventListener("click",()=>setTimeout(decorate));
+render();
 })();
 </script>
 <script>
