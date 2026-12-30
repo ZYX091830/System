@@ -1557,11 +1557,11 @@ function write(title,value,save,head){
 }
 text.oninput=name.oninput=ready;
 addEventListener("click",e=>{
-  const main=e.target.closest("#dailyList .item-main");if(!main)return;
+  const main=e.target.closest("#dailyList .item-main");if(!main||!e.target.closest(".check-box"))return;
   const d=state.dailies[[...$("dailyList").children].indexOf(main.closest("li"))];
   if(!d||d.done||!needsNote(d)||journal().some(j=>j.id===d.id&&j.date===getToday()))return;
   e.stopPropagation();
-  write(d.text,"",(v,title)=>{journal().unshift({id:d.id,title,habit:d.text,date:getToday(),text:v});saveState();const i=state.dailies.indexOf(d);if(i>=0)$("dailyList").children[i].querySelector(".item-main").click();});
+  write(d.text,"",(v,title)=>{journal().unshift({id:d.id,title,habit:d.text,date:getToday(),text:v});saveState();const i=state.dailies.indexOf(d);if(i>=0)$("dailyList").children[i].querySelector(".check-box").click();});
 },true);
 function draw(){
   if(!$("jSearch")){const q=document.createElement("input");q.id="jSearch";q.type="search";q.className="sys-input";q.placeholder="Search your journal";q.setAttribute("aria-label","Search journal");q.style.cssText="width:100%;box-sizing:border-box;margin-bottom:8px";$("journalList").before(q);q.oninput=draw;}
@@ -1920,13 +1920,13 @@ render();tickBonus();setInterval(tickBonus,20000);
 #qNav button{background:none;border:0;color:#7fa8c9;font:700 13px sans-serif;letter-spacing:.14em;min-height:44px;padding:0}
 #qNav button.on{color:#4cc9ff;text-shadow:0 0 8px #4cc9ff}
 #qLine{position:absolute;bottom:-1px;left:0;width:33.333%;height:3px;background:#4cc9ff;box-shadow:0 0 10px #4cc9ff}
-#qTrack{display:flex;align-items:flex-start;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain;transition:height .3s}
+#qTrack{display:flex;align-items:flex-start;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
 #qTrack::-webkit-scrollbar{display:none}
 #qTrack>details{flex:0 0 100%;min-width:0;box-sizing:border-box;padding:8px 7px 4px;scroll-snap-align:start;scroll-snap-stop:always}
 #qTrack>details>summary{display:none}
-#qTrack>details.play li{animation:qIn .4s cubic-bezier(.2,.9,.3,1.2) both}
+#qTrack>details.play ul{animation:qIn .25s ease-out}
 #qTrack li:nth-child(2){animation-delay:.06s!important}#qTrack li:nth-child(3){animation-delay:.12s!important}#qTrack li:nth-child(n+4){animation-delay:.18s!important}
-@keyframes qIn{from{opacity:0;transform:translateX(36px) scale(.94)}to{opacity:1;transform:none}}
+@keyframes qIn{from{opacity:.3;transform:translate3d(20px,0,0)}to{opacity:1;transform:none}}
 </style>
 <script>
 (()=>{
@@ -1936,15 +1936,11 @@ const btns=["TASKS","HABITS","GATES"].map((n,i)=>{const b=document.createElement
 nav.appendChild(line);pages[0].before(nav,track);track.append(...pages);pages.forEach(p=>p.open=true);
 let cur=-1;
 const fit=()=>{if(track.clientWidth&&cur>=0)track.style.height=pages[cur].offsetHeight+"px";};
-function move(){
-  const w=track.clientWidth;if(!w)return;
-  const pos=track.scrollLeft/w,i=Math.round(pos);
-  line.style.transform=`translateX(${pos*100}%)`;
-  pages.forEach((p,n)=>{const far=Math.min(1,Math.abs(pos-n));p.style.transform=`scale(${1-far*.08})`;p.style.opacity=1-far*.6;});
-  if(i!==cur){cur=i;btns.forEach((b,n)=>b.classList.toggle("on",n===i));replay(pages[i]);fit();}
-}
-function replay(p){p.classList.remove("play");void p.offsetWidth;p.classList.add("play");clearTimeout(p.t);p.t=setTimeout(()=>p.classList.remove("play"),800);}
-track.addEventListener("scroll",move,{passive:true});
+let raf=0,settle;
+function paint(){raf=0;const w=track.clientWidth;if(w)line.style.transform=`translate3d(${track.scrollLeft/w*100}%,0,0)`;}
+function done(){const w=track.clientWidth;if(!w)return;const i=Math.round(track.scrollLeft/w);paint();if(i!==cur){cur=i;btns.forEach((x,n)=>x.classList.toggle("on",n===i));replay(pages[i]);fit();}}
+function move(){if(!raf)raf=requestAnimationFrame(paint);clearTimeout(settle);settle=setTimeout(done,90);if(cur<0)done();}
+function replay(p){p.classList.remove("play");requestAnimationFrame(()=>{p.classList.add("play");clearTimeout(p.t);p.t=setTimeout(()=>p.classList.remove("play"),350);});}
 const ro=new ResizeObserver(()=>{if(cur<0)move();else fit();});ro.observe(track.parentElement);pages.forEach(p=>ro.observe(p));
 document.querySelector('[data-tab="todos"]').addEventListener("click",()=>requestAnimationFrame(()=>{move();if(cur>=0){replay(pages[cur]);fit();}}));
 })();
@@ -1958,11 +1954,14 @@ document.querySelector('[data-tab="todos"]').addEventListener("click",()=>reques
 </style>
 <script>
 (()=>{
+const openGates=new WeakSet();
 const base=render;render=function(){
   base();
   [...$("gateList").children].forEach(li=>{
     if(li.classList.contains("empty-state"))return;
     li.querySelectorAll(".check-box").forEach(c=>c.classList.toggle("ticked",c.textContent.includes("✓")));
+    const g=state.gates[[...li.parentElement.children].indexOf(li)];
+    if(g&&!li.querySelector(".steps")){const rows=[...li.children].filter(c=>c.querySelector(":scope>.check-box"));if(rows.length){const d=document.createElement("details"),sm=document.createElement("summary");d.className="steps";sm.textContent=`Steps (${g.steps.filter(x=>x.done).length}/${g.steps.length})`;d.open=openGates.has(g);d.ontoggle=()=>d.open?openGates.add(g):openGates.delete(g);rows[0].before(d);d.append(sm,...rows);}}
     const head=li.querySelector(".xp-row");if(!head||li.querySelector(".gateBtns"))return;
     const row=document.createElement("div");row.className="gateBtns";
     li.querySelectorAll(".btn-ghost").forEach(b=>row.appendChild(b));
@@ -2066,6 +2065,27 @@ document.addEventListener("click",e=>{
   if(n)sfx(n);
 },true);
 draw();render();
+})();
+</script>
+<style>
+.fix{display:none!important}
+.box.red.tap{cursor:pointer}
+#gateList .steps summary{padding:10px 0;color:#7fd4ff;cursor:pointer}
+#dailyList .check-box,#todoList .check-box{width:32px;height:32px;flex:none}
+</style>
+<script>
+(()=>{
+addEventListener("click",e=>{
+  const li=e.target.closest("#todoList li,#dailyList li,#tdList li");
+  if(!li||e.target.closest("button,.check-box"))return;
+  const q=li.querySelector(":scope>.info");if(q){e.stopPropagation();q.click();}
+},true);
+const body=$("noticeBody"),dlg=$("fixDlg"),info=document.createElement("div");$("fixYes").parentElement.before(info);
+const mark=()=>{const r=body.querySelector(".box.red");if(!r||!state.penalty||r.classList.contains("tap"))return;r.classList.add("tap");r.setAttribute("role","button");r.tabIndex=0;r.insertAdjacentHTML("beforeend","<p><b>Tap to fix this penalty ›</b></p>");};
+new MutationObserver(mark).observe(body,{childList:true});
+body.addEventListener("click",e=>{if(!state.penalty||!e.target.closest(".box.red"))return;
+  const names=state.missedHabits&&state.missedHabits.length?state.missedHabits:state.dailies.filter(d=>d.misses).map(d=>d.text);
+  info.innerHTML=`<p style="margin-top:10px">Missed: ${esc(names.join(", ")||"a daily quest")}<br>Fix: finish one focus session today, or lose 50 XP.</p>`;dlg.showModal();});
 })();
 </script>
 </body>
