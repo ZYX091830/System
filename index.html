@@ -2046,7 +2046,7 @@ const fresh={Tidy:"Discipline",Movement:"Vitality",Calm:"Focus",Learning:"Intell
 if(!state.catsV){const c=cats();Object.entries(fresh).forEach(([k,v])=>{if(!c[k])c[k]=v;});state.catsV=1;saveState();}
 [...document.querySelectorAll("button")].forEach(b=>{if(b.textContent==="+ Category / remove")b.remove();});
 const STATS=["Focus","Discipline","Intellect","Execution","Vitality"],box=$("setCard");
-const sec=document.createElement("div");sec.innerHTML='<h3 style="margin-top:18px">// QUEST CATEGORIES</h3><div id="catList"></div><input id="catName" class="sys-input" maxlength="30" placeholder="New category name" style="width:100%;box-sizing:border-box;margin:10px 0"><button type="button" class="btn-primary" id="catAdd">Add category</button><p id="catMsg" style="margin-top:8px"></p>';box.appendChild(sec);
+const sec=document.createElement("div");sec.innerHTML='<details id="catBox"><summary class="panel-title" style="margin-top:18px;padding:10px 0;cursor:pointer">// QUEST CATEGORIES</summary><div id="catList"></div><input id="catName" class="sys-input" maxlength="30" placeholder="New category name" style="width:100%;box-sizing:border-box;margin:10px 0"><button type="button" class="btn-primary" id="catAdd">Add category</button><p id="catMsg" style="margin-top:8px"></p></details>';box.appendChild(sec);
 function draw(){
   const list=$("catList");list.innerHTML="";
   Object.entries(cats()).forEach(([name,v])=>{
@@ -2140,6 +2140,38 @@ if(!state.penalty)return;
 const names=state.missedHabits&&state.missedHabits.length?state.missedHabits:state.dailies.filter(h=>h.misses).map(h=>h.text);
 $("warnBody").innerHTML=`<p>You have a <b>Penalty Quest</b>.</p><p style="margin-top:10px">Missed: ${esc(names.join(", ")||"a daily quest")}</p><p style="margin-top:10px">Finish one focus session today or lose 50 XP. Will you accept?</p>`;
 d.showModal();x.blur();
+})();
+</script>
+<link rel="stylesheet" crossorigin="anonymous" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Rajdhani:wght@600;700&display=swap">
+<style>
+body,button,input,select,textarea,dialog,small,b,strong,p,li,span,label,summary{font-family:Inter,Roboto,system-ui,sans-serif!important}
+h1,h2,h3,.panel-title,.winHead h3,.level-value,#qNav button,.sys-status>.panel-header *,.offHead h3,.offBtns button,summary.panel-title{font-family:Rajdhani,"Roboto Condensed",sans-serif!important;font-weight:700!important}
+#offerCard{background:none!important;border:0!important;box-shadow:none!important;padding:18px 16px 16px!important;position:relative;overflow:visible}
+#offerCard::before,#offerCard::after{display:none!important}
+#offerCard>*:not(svg){position:relative}
+#offerCard>svg{position:absolute;inset:0;overflow:visible;pointer-events:none;filter:drop-shadow(0 0 6px #00d9ffaa)}
+#offerCard .offHead{margin:2px 0 8px;flex-wrap:wrap;padding-left:12px}
+#offerCard .offHead h3,#offerCard>h3{color:#5ee4ff!important;font-size:20px!important;letter-spacing:.05em;text-shadow:0 0 10px #00d9ff66;white-space:nowrap}
+#offerCard>h3{padding-left:12px}
+#offerCard .offHead small{color:#a8b6c8;font-size:12px;white-space:nowrap;margin-left:auto}
+#offerCard p{color:#e8f1fb;font-size:14px;line-height:1.5}
+#offerCard .offBtns{gap:14px;margin-top:14px}
+#offerCard .offBtns button{min-height:46px;border-radius:6px;border:1.5px solid #47617d;background:#1b2a3f;color:#fff;font-size:17px;letter-spacing:.06em;box-shadow:none;margin:0}
+#offerCard .offBtns button:first-child{border-color:#4fd8ff;background:#0d3b55;box-shadow:inset 0 0 14px #00d9ff33}
+</style>
+<script>
+(()=>{
+const card=$("offerCard");
+function frame(){
+  const W=card.offsetWidth,H=card.offsetHeight;if(!W)return;
+  let s=card.querySelector(":scope>svg");
+  if(!s){s=document.createElementNS("http://www.w3.org/2000/svg","svg");s.setAttribute("aria-hidden","true");card.prepend(s);}
+  s.setAttribute("width",W);s.setAttribute("height",H);
+  s.innerHTML=`<path d="M1 36L36 1H${W-10}L${W-1} 10V${H-10}L${W-10} ${H-1}H10L1 ${H-10}Z" fill="#0a1c30" stroke="#38bdf8" stroke-width="1.3"/>
+  <path d="M36 2H${W*.53}l-6 4H32Z M${W*.42} ${H-2}l6-4H${W-12}l7-7V${H*.3}h4V${H-9}l-8 8Z M1 ${H-34}h4V${H-12}l7 7h22v4H10L1 ${H-10}Z" fill="#5ee4ff"/>
+  <path d="M0 0H29L0 29Z" fill="#5ee4ff"/><text x="7" y="14" font-size="13" font-weight="800" fill="#04121f">!</text>`;
+}
+new ResizeObserver(frame).observe(card);new MutationObserver(frame).observe(card,{childList:true});frame();
 })();
 </script>
 </body>
