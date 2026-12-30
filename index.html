@@ -1899,9 +1899,9 @@ const free=$("suggestBtn").onclick;
 $("suggestBtn").onclick=()=>{
   free();
   const card=document.createElement("div");card.className="light";$("suggestion").appendChild(card);
-  const show=()=>{const fit=ALL.filter(q=>q.mins<=(+$("freeMins").value||25)),q=fit[rand(0,fit.length-1)];
-    if(!q){card.textContent="No light quest is short enough. Try 3 minutes or more.";return;}
-    card.innerHTML=`<b>Light quest: ${esc(q.text)}</b><p>${esc(q.desc)}<br>+${q.reward.xp} XP, +${q.reward.gold} gold</p><button type="button" class="btn-primary">Accept</button> <button type="button" class="btn-ghost">Another</button>`;
+  const show=()=>{const pickCat=$("sugCat").value,fit=ALL.filter(q=>q.mins<=(+$("freeMins").value||25)&&(!pickCat||q.cat===pickCat)),q=fit[rand(0,fit.length-1)];
+    if(!q){card.textContent="No suggested quest fits. Try more minutes or another category.";return;}
+    card.innerHTML=`<b>Suggested quest: ${esc(q.text)}</b><p style="color:#7fd4ff">${esc(q.cat)} · +1 ${esc([].concat(cats()[q.cat]||"Execution").join(", +1 "))}</p><p>${esc(q.desc)}<br>+${q.reward.xp} XP, +${q.reward.gold} gold</p><button type="button" class="btn-primary">Accept</button> <button type="button" class="btn-ghost">Another</button>`;
     const [yes,next]=card.querySelectorAll("button");next.onclick=show;yes.onclick=()=>{addTask(q);card.textContent="Added to your tasks.";};};
   show();
 };
@@ -1941,6 +1941,7 @@ function paint(){raf=0;const w=track.clientWidth;if(w)line.style.transform=`tran
 function done(){const w=track.clientWidth;if(!w)return;const i=Math.round(track.scrollLeft/w);paint();if(i!==cur){cur=i;btns.forEach((x,n)=>x.classList.toggle("on",n===i));replay(pages[i]);fit();}}
 function move(){if(!raf)raf=requestAnimationFrame(paint);clearTimeout(settle);settle=setTimeout(done,90);if(cur<0)done();}
 function replay(p){p.classList.remove("play");requestAnimationFrame(()=>{p.classList.add("play");clearTimeout(p.t);p.t=setTimeout(()=>p.classList.remove("play"),350);});}
+track.addEventListener("scroll",move,{passive:true});
 const ro=new ResizeObserver(()=>{if(cur<0)move();else fit();});ro.observe(track.parentElement);pages.forEach(p=>ro.observe(p));
 document.querySelector('[data-tab="todos"]').addEventListener("click",()=>requestAnimationFrame(()=>{move();if(cur>=0){replay(pages[cur]);fit();}}));
 })();
@@ -2029,10 +2030,10 @@ let shown;
 function draw(){
   $("setName").textContent=$("playerName").textContent;$("setSound").textContent=state.sound?"Sound: on":"Sound: off";
   const o=state.offer;offer.classList.add("has");
-  const key=o||"wait"+Math.ceil((state.nextBonus-Date.now())/6e4);if(key===shown)return;shown=key;if(!o){offer.innerHTML=`<h3>// BONUS QUEST</h3><p>Next bonus quest in about ${Math.max(1,Math.ceil((state.nextBonus-Date.now())/6e4))} min.</p>`;return;}
-  offer.innerHTML=`<h3>// BONUS QUEST</h3><p>${esc(o.text)}<br><span style="color:#fbbf24">Reward: +${o.reward.xp} XP, +${o.reward.gold} GOLD</span></p><button type="button" class="btn-primary">Accept</button> <button type="button" class="btn-ghost">Decline</button> <button type="button" class="btn-ghost">Details</button>`;
-  const [yes,no,more]=offer.querySelectorAll("button"),run=id=>{$("gift").click();if(id){const b=$(id);if(b)b.click();}render();};
-  yes.onclick=()=>run("gYes");no.onclick=()=>run("gNo");more.onclick=()=>run();
+  const key=o?o.text+Math.ceil((o.until-Date.now())/6e4):"wait"+Math.ceil((state.nextBonus-Date.now())/6e4);if(key===shown)return;shown=key;if(!o){offer.innerHTML=`<h3>// BONUS QUEST</h3><p>Next bonus quest in about ${Math.max(1,Math.ceil((state.nextBonus-Date.now())/6e4))} min.</p>`;return;}
+  offer.innerHTML=`<div class="offHead"><h3>// BONUS QUEST ACTIVE</h3><small>Offer ends in: ${Math.max(1,Math.ceil((o.until-Date.now())/6e4))} min</small></div><p style="margin:0">${esc(o.text)} <span style="color:#fbbf24;font-weight:700">▪ Reward: +${o.reward.xp} XP, +${o.reward.gold} GOLD</span></p><div class="offBtns"><button type="button" class="btn-primary">Accept</button><button type="button" class="btn-ghost">Decline</button></div>`;
+  const [yes,no]=offer.querySelectorAll("button"),run=id=>{$("gift").click();if(id){const b=$(id);if(b)b.click();}render();};
+  yes.onclick=()=>run("gYes");no.onclick=()=>run("gNo");
 }
 const base=render;render=function(){base();draw();};
 setInterval(draw,5000);
@@ -2086,6 +2087,59 @@ new MutationObserver(mark).observe(body,{childList:true});
 body.addEventListener("click",e=>{if(!state.penalty||!e.target.closest(".box.red"))return;
   const names=state.missedHabits&&state.missedHabits.length?state.missedHabits:state.dailies.filter(d=>d.misses).map(d=>d.text);
   info.innerHTML=`<p style="margin-top:10px">Missed: ${esc(names.join(", ")||"a daily quest")}<br>Fix: finish one focus session today, or lose 50 XP.</p>`;dlg.showModal();});
+})();
+</script>
+<style>
+.sys-status,#offerCard{background:linear-gradient(160deg,#0b1a30,#071126)!important;border:1.5px solid #38bdf8aa!important;box-shadow:0 0 16px #00f0ff33}
+.sys-status strong,.sys-status h1,.sys-status h2{color:#4fd8ff}
+.sys-status #playerName{border:0;font-size:24px}
+.sys-status .label-tiny{text-transform:uppercase;font-size:13px;color:#9fb3cc}
+.sys-status #dailyProgressText{display:none}
+.sys-status .level-value{color:#4fd8ff;text-shadow:0 0 14px #00f0ff88}
+.sys-status #stats *{border-bottom:0!important}
+.sys-status .xp-track{height:12px;border-radius:8px;position:relative;overflow:hidden}
+.sys-status .xp-track::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,#0000 0 calc(16.66% - 1px),#9fb3cc44 calc(16.66% - 1px) 16.66%)}
+#offerCard{position:relative;padding-top:18px}
+#offerCard::before{content:"!";position:absolute;top:-1px;left:-1px;width:26px;height:26px;background:#4fd8ff;color:#030712;font:800 13px/16px sans-serif;padding-left:6px;box-sizing:border-box;clip-path:polygon(0 0,100% 0,0 100%)}
+.offHead{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 8px}
+.offHead h3{margin:0!important;letter-spacing:.08em;font-size:17px}
+.offHead small{color:#9fb3cc}
+.offBtns{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.offBtns button{text-transform:uppercase;font-weight:700;min-height:44px}
+#qTrack ul,#tdList{max-height:55vh;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#38bdf8 transparent;padding-right:2px}
+#sugCat{width:100%;margin-bottom:8px}
+</style>
+<script>
+(()=>{
+const sel=document.createElement("select");sel.id="sugCat";sel.className="sys-select";sel.setAttribute("aria-label","Suggested quest category");$("suggestBtn").before(sel);
+const names=["Tidy","Movement","Calm","Learning","Kindness","Admin","Study","Fitness","Creativity","Home"];
+const fill=()=>{const cur=sel.value,list=names.filter(n=>cats()[n]);sel.replaceChildren(new Option("Any category",""),...list.map(n=>new Option(n,n)));sel.value=list.includes(cur)?cur:"";};
+const base=render;render=function(){base();fill();};render();
+})();
+</script>
+<style>
+body{padding-top:68px!important}
+#bang{width:46px!important;height:46px!important;top:12px!important;right:20px!important;font-size:25px}
+#gift{width:50px!important;height:50px!important;top:10px!important}
+#gift svg{width:30px;height:30px}
+dialog.win#warnDlg{border-top-color:#f43f5e;border-bottom-color:#f43f5e;background:#1a040af7;box-shadow:0 0 32px #f43f5eaa,inset 0 0 26px #f43f5e55}
+#warnDlg .winIn{border-color:#ffd5dc;text-align:center}
+#warnDlg .winHead span,#warnDlg .winHead h3{border-color:#ffd5dc;text-shadow:0 0 10px #f43f5e}
+#warnDlg .winHead span{border-radius:0}
+#warnDlg .winHead h3{letter-spacing:.14em;text-transform:uppercase;color:#ff8a9b!important}
+#warnDlg .x:focus:not(:focus-visible),#warnDlg .x:focus{outline:none}
+#warnDlg .offBtns button{border-color:#f43f5e;color:#fff;background:#f43f5e22}
+</style>
+<dialog class="win" id="warnDlg"><div class="winIn"><div class="winHead"><span>!</span><h3>Warning!</h3></div><div id="warnBody"></div><div class="offBtns"><button type="button" class="btn-primary" id="warnYes">Accept</button><button type="button" class="btn-ghost" id="warnNo">Decline</button></div></div></dialog>
+<script>
+(()=>{
+const d=$("warnDlg"),x=document.createElement("button");x.type="button";x.className="x";x.textContent="×";x.setAttribute("aria-label","Close");x.onclick=()=>d.close();d.prepend(x);
+$("warnNo").onclick=()=>d.close();
+$("warnYes").onclick=()=>{d.close();$("fixYes").click();};
+if(!state.penalty)return;
+const names=state.missedHabits&&state.missedHabits.length?state.missedHabits:state.dailies.filter(h=>h.misses).map(h=>h.text);
+$("warnBody").innerHTML=`<p>You have a <b>Penalty Quest</b>.</p><p style="margin-top:10px">Missed: ${esc(names.join(", ")||"a daily quest")}</p><p style="margin-top:10px">Finish one focus session today or lose 50 XP. Will you accept?</p>`;
+d.showModal();x.blur();
 })();
 </script>
 </body>
