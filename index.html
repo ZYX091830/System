@@ -1146,7 +1146,8 @@ button{min-height:40px;touch-action:manipulation}
   function levelOf(x) { return x.level || { F: "Easy", E: "Easy", D: "Medium", C: "Hard", B: "Hard", A: "Very Hard", S: "Extremely Hard" }[x.rank] || "Medium"; }
   const GATE = { F: { xp: 30, gold: 15 }, E: { xp: 60, gold: 30 }, D: { xp: 100, gold: 50 }, C: { xp: 150, gold: 75 }, B: { xp: 200, gold: 100 }, A: { xp: 300, gold: 150 }, S: { xp: 500, gold: 250 } };
   function cats() { return state.cats || (state.cats = { General: "Execution", Work: "Execution", Study: "Intellect", Personal: "Vitality" }); }
-  function bump(k, n) { state.stats[k] = Math.max(10, state.stats[k] + n); }
+  function bump(k, n) { [].concat(k).forEach(x => bump1(x, n)); }
+  function bump1(k, n) { state.stats[k] = Math.max(10, state.stats[k] + n); }
   function popup(title, text) {
     document.getElementById("modalTitle").textContent = title;
     document.getElementById("modalText").textContent = text;
@@ -1563,14 +1564,18 @@ addEventListener("click",e=>{
   write(d.text,"",(v,title)=>{journal().unshift({id:d.id,title,habit:d.text,date:getToday(),text:v});saveState();const i=state.dailies.indexOf(d);if(i>=0)$("dailyList").children[i].querySelector(".item-main").click();});
 },true);
 function draw(){
-  const ul=$("journalList"),opened=new Set([...ul.querySelectorAll("details[open]")].map(x=>x.parentElement.dataset.k));ul.innerHTML=journal().length?"":'<li class="empty-state">No comments yet. Tick your reading habit to write one.</li>';
-  journal().forEach(j=>{
+  if(!$("jSearch")){const q=document.createElement("input");q.id="jSearch";q.type="search";q.className="sys-input";q.placeholder="Search your journal";q.setAttribute("aria-label","Search journal");q.style.cssText="width:100%;box-sizing:border-box;margin-bottom:8px";$("journalList").before(q);q.oninput=draw;}
+  const find=$("jSearch").value.trim().toLowerCase(),months={},ul=$("journalList"),opened=new Set([...ul.querySelectorAll("details[open]")].map(x=>x.parentElement.dataset.k));ul.innerHTML=journal().length?"":'<li class="empty-state">No comments yet. Tick your reading habit to write one.</li>';
+  const hits=journal().filter(j=>!find||[j.title,j.text,j.habit,j.date].join(" ").toLowerCase().includes(find));
+  if(find&&!hits.length)ul.innerHTML='<li class="empty-state">No notes match your search.</li>';
+  const month=j=>{const k=j.date.slice(0,7);if(!months[k]){const w=document.createElement("li"),d=document.createElement("details"),n=hits.filter(x=>x.date.startsWith(k)).length;d.innerHTML=`<summary class="panel-title">${new Date(k+"-01T12:00").toLocaleDateString("en",{month:"long",year:"numeric"})} (${n})</summary><ul class="item-list"></ul>`;d.open=!!find||(state.jOpen?state.jOpen===k:!Object.keys(months).length);d.ontoggle=()=>{if(d.open&&!find)state.jOpen=k;};w.appendChild(d);ul.appendChild(w);months[k]=d.querySelector("ul");}return months[k];};
+  hits.forEach(j=>{
     const li=document.createElement("li");li.innerHTML=`<details><summary><b>${esc(j.title||j.habit)}</b><br><small>${esc(j.date)} · ${esc(j.habit)}</small></summary><p>${esc(j.text)}</p><button type="button" class="btn-ghost">Edit</button> <button type="button" class="btn-ghost">Delete</button></details>`;
     li.dataset.k=j.id+j.date;li.style.display="block";li.querySelector("details").open=opened.has(li.dataset.k);
     const [ed,del]=li.querySelectorAll("button");
     ed.onclick=()=>write(j.habit,j.text,(v,title)=>{j.text=v;j.title=title;saveState();render();},j.title);
     del.onclick=()=>{if(confirm("Delete this comment?")){state.journal.splice(state.journal.indexOf(j),1);saveState();draw();}};
-    ul.appendChild(li);
+    month(j).appendChild(li);
   });
 }
 const base=render;render=function(){base();draw();};
@@ -1848,20 +1853,24 @@ body{padding-top:calc(62px + env(safe-area-inset-top))}
 <script>
 (()=>{
 const LIGHT={};
-const group=(why,list)=>list.split("|").forEach(a=>LIGHT[a]=why);
-group("Reset your space so it is easier to focus.","Tidy your desk|Make your bed neatly|Clear one chair of clutter|Sort one drawer|Wipe your desk|Wipe your phone screen and case|Empty a trash bin|Fold some clothes|Hang up loose clothes|Line up your shoes|Clear the dining table|Wash a few dishes|Dry and put away dishes|Wipe the kitchen counter|Sweep one room|Dust one shelf|Clean a mirror|Wipe door handles|Organize your cables|Sort your bag|Clean out your wallet|Arrange your books|Put stray items back|Wipe light switches|Tidy your bedside area|Shake out a mat or rug|Clean the sink|Sort one box of odds and ends|Refill soap or tissue|Prepare tomorrow's clothes|Water the plants|Open a window and air the room|Throw away old receipts|Charge your devices|Clean your keyboard|Organize your pens|Check the fridge for old food|Wipe the table chairs|Collect laundry|Tidy the entrance");
-group("A small movement break wakes up your body.","Stretch your neck and shoulders|Stretch your legs|Stretch your back|Walk around the house|Walk outside|March in place|Do gentle squats|Do wall push-ups|Do calf raises|Do arm circles|Practice balancing on one foot|Do hip circles|Stretch your wrists and hands|Do slow side bends|Walk up and down some stairs|Dance to music you like|Do shoulder rolls|Stand and stretch tall|Practice good posture|Do light jumping jacks|Stretch your ankles|Do seated leg lifts|Shake out your arms and legs|Stretch your chest in a doorway|Do heel-to-toe walking|Step side to side|Do slow lunges|Reach for your toes|Do a gentle full-body warm-up|Take a fresh-air stroll");
-group("Calm your mind and recharge.","Breathe slowly|Rest your eyes|Sit quietly without your phone|Drink a glass of water slowly|Listen to calm music|Look out a window at something far away|Write three things you're grateful for|Write down what is on your mind|Doodle freely|Relax your jaw and shoulders|Notice five things around you|Make a warm drink|Step into some natural light|Watch the sky|Lie down and relax your muscles|Think of one good thing from today|Wash your face mindfully|Enjoy a piece of fruit|Put your phone in another room|Listen to the sounds around you|Plan something to look forward to|Read a favorite quote and reflect|Massage your hands|Take a screen break|Smile and recall a happy memory|Tidy your thoughts into a short list|Sit comfortably and do nothing|Color or sketch something simple|Hum a favorite tune|Praise yourself for one effort");
-group("Grow your knowledge a little at a time.","Read a few pages of a book|Learn a new word|Practice a language|Read a helpful article|Review your notes|Practice handwriting|Do a mental math drill|Solve a word puzzle|Memorize a short saying|Look up something you wondered about|Summarize something you read|Practice typing|Study a map|Learn a fact about another country|Watch a short how-to lesson|Practice spelling|List ideas for a project|Teach yourself a keyboard shortcut|Practice drawing shapes|Read instructions for something you own|Learn a new cooking tip|Practice a speech out loud|Review a past lesson|Learn about a plant or animal|Write questions you want answered|Practice mental recall of your day|Read about a historical event|Learn a basic first aid tip|Practice explaining a topic|Sketch a simple diagram of an idea|Learn a knot|Practice counting in another language|Study a new recipe|Improve one old note|Read the label on something you use|Learn a money-saving tip|Practice pronunciation|Make a flashcard set|Reflect on a mistake and its lesson|Set one learning goal");
-group("Kindness to others counts too.","Send a kind message|Thank someone|Ask a family member about their day|Offer to help with a chore|Check on a friend|Write a short note of appreciation|Compliment someone sincerely|Reply to a message you postponed|Call a relative|Listen to someone without interrupting|Share something encouraging|Prepare a drink for someone|Tidy a shared space|Remember and note a friend's birthday|Offer someone your help|Play briefly with a pet or child|Apologize for a small thing you owe|Invite someone for a short walk|Send a photo that brings back a good memory|Plan a small surprise for someone");
-group("Small admin jobs done now save stress later.","Delete old photos|Clear your downloads folder|Unsubscribe from unwanted emails|Archive old emails|Update your to-do list|Check your calendar|Plan tomorrow's top three|Write a shopping list|Record today's spending|Count your coins|Back up an important file|Remove unused apps|Review your notifications settings|Rename messy files|Check upcoming bills|Plan a simple meal|Prepare your bag for tomorrow|Note one thing to fix at home|Update your contacts|Review this week's goals|Sort your screenshots|Clean up browser tabs|Change a weak password|List items you could give away|Check your supplies|Set a reminder you need|Review your savings goal|Organize your home screen|Write down pending errands|Put documents in one place|Check expiry dates in a cabinet|Plan your next free day|Label something|Mend or set aside a damaged item|Gather items to recycle|Make a packing list|Review a finished task for improvements|Check the weather and plan|Prepare a snack for later|Clear your notes app");
+const group=(cat,why,list)=>list.split("|").forEach(a=>LIGHT[a]={cat,why});
+group("Tidy","Reset your space so it is easier to focus.","Tidy your desk|Make your bed neatly|Clear one chair of clutter|Sort one drawer|Wipe your desk|Wipe your phone screen and case|Empty a trash bin|Fold some clothes|Hang up loose clothes|Line up your shoes|Clear the dining table|Wash a few dishes|Dry and put away dishes|Wipe the kitchen counter|Sweep one room|Dust one shelf|Clean a mirror|Wipe door handles|Organize your cables|Sort your bag|Clean out your wallet|Arrange your books|Put stray items back|Wipe light switches|Tidy your bedside area|Shake out a mat or rug|Clean the sink|Sort one box of odds and ends|Refill soap or tissue|Prepare tomorrow's clothes|Water the plants|Open a window and air the room|Throw away old receipts|Charge your devices|Clean your keyboard|Organize your pens|Check the fridge for old food|Wipe the table chairs|Collect laundry|Tidy the entrance");
+group("Movement","A small movement break wakes up your body.","Stretch your neck and shoulders|Stretch your legs|Stretch your back|Walk around the house|Walk outside|March in place|Do gentle squats|Do wall push-ups|Do calf raises|Do arm circles|Practice balancing on one foot|Do hip circles|Stretch your wrists and hands|Do slow side bends|Walk up and down some stairs|Dance to music you like|Do shoulder rolls|Stand and stretch tall|Practice good posture|Do light jumping jacks|Stretch your ankles|Do seated leg lifts|Shake out your arms and legs|Stretch your chest in a doorway|Do heel-to-toe walking|Step side to side|Do slow lunges|Reach for your toes|Do a gentle full-body warm-up|Take a fresh-air stroll");
+group("Calm","Calm your mind and recharge.","Breathe slowly|Rest your eyes|Sit quietly without your phone|Drink a glass of water slowly|Listen to calm music|Look out a window at something far away|Write three things you're grateful for|Write down what is on your mind|Doodle freely|Relax your jaw and shoulders|Notice five things around you|Make a warm drink|Step into some natural light|Watch the sky|Lie down and relax your muscles|Think of one good thing from today|Wash your face mindfully|Enjoy a piece of fruit|Put your phone in another room|Listen to the sounds around you|Plan something to look forward to|Read a favorite quote and reflect|Massage your hands|Take a screen break|Smile and recall a happy memory|Tidy your thoughts into a short list|Sit comfortably and do nothing|Color or sketch something simple|Hum a favorite tune|Praise yourself for one effort");
+group("Learning","Grow your knowledge a little at a time.","Read a few pages of a book|Learn a new word|Practice a language|Read a helpful article|Review your notes|Practice handwriting|Do a mental math drill|Solve a word puzzle|Memorize a short saying|Look up something you wondered about|Summarize something you read|Practice typing|Study a map|Learn a fact about another country|Watch a short how-to lesson|Practice spelling|List ideas for a project|Teach yourself a keyboard shortcut|Practice drawing shapes|Read instructions for something you own|Learn a new cooking tip|Practice a speech out loud|Review a past lesson|Learn about a plant or animal|Write questions you want answered|Practice mental recall of your day|Read about a historical event|Learn a basic first aid tip|Practice explaining a topic|Sketch a simple diagram of an idea|Learn a knot|Practice counting in another language|Study a new recipe|Improve one old note|Read the label on something you use|Learn a money-saving tip|Practice pronunciation|Make a flashcard set|Reflect on a mistake and its lesson|Set one learning goal");
+group("Kindness","Kindness to others counts too.","Send a kind message|Thank someone|Ask a family member about their day|Offer to help with a chore|Check on a friend|Write a short note of appreciation|Compliment someone sincerely|Reply to a message you postponed|Call a relative|Listen to someone without interrupting|Share something encouraging|Prepare a drink for someone|Tidy a shared space|Remember and note a friend's birthday|Offer someone your help|Play briefly with a pet or child|Apologize for a small thing you owe|Invite someone for a short walk|Send a photo that brings back a good memory|Plan a small surprise for someone");
+group("Admin","Small admin jobs done now save stress later.","Delete old photos|Clear your downloads folder|Unsubscribe from unwanted emails|Archive old emails|Update your to-do list|Check your calendar|Plan tomorrow's top three|Write a shopping list|Record today's spending|Count your coins|Back up an important file|Remove unused apps|Review your notifications settings|Rename messy files|Check upcoming bills|Plan a simple meal|Prepare your bag for tomorrow|Note one thing to fix at home|Update your contacts|Review this week's goals|Sort your screenshots|Clean up browser tabs|Change a weak password|List items you could give away|Check your supplies|Set a reminder you need|Review your savings goal|Organize your home screen|Write down pending errands|Put documents in one place|Check expiry dates in a cabinet|Plan your next free day|Label something|Mend or set aside a damaged item|Gather items to recycle|Make a packing list|Review a finished task for improvements|Check the weather and plan|Prepare a snack for later|Clear your notes app");
+group("Study","A short study sprint adds up.","Read one textbook section|Rewrite a messy note neatly|Quiz yourself on five items|Outline a chapter|Highlight key ideas on one page|Define three hard terms|Make a mind map of a topic|Solve three practice problems|Review old flashcards|Explain a lesson in your own words|Write a one-paragraph summary|List what you still do not understand|Organize your study files|Read one research abstract|Compare two ideas in writing|Create five quiz questions|Recite a memorized list|Plan your next study session|Check your answers to past work|Draw a timeline of a topic|Read aloud for clarity|Collect references for a topic|Turn notes into bullet points|Recall a lecture from memory|Set up your study area");
+group("Fitness","A little strength work builds your Vitality.","Hold a plank|Do incline push-ups|Do glute bridges|Do sit-to-stands from a chair|Do standing knee raises|Do bird dog holds|Do dead bugs|Do side leg raises|Shadow box|Do wall sits|Do step-ups|Do high knees|Do butt kicks|Do superman holds|Do crunches|Do reverse lunges|Do side planks|Do mountain climbers slowly|Do skater steps|Do tricep dips on a sturdy chair|Do donkey kicks|Do toe taps|Do windmills|Do inchworms|Cool down with slow stretches");
+group("Creativity","Making something sharpens your mind.","Write a short poem|Sketch an object in front of you|Take a creative photo|Write a tiny story|Invent a new recipe idea|Design a simple logo|Fold an origami shape|Draw your dream room|Write a letter to your future self|Make a themed playlist|Decorate a page of your notebook|Sketch a comic panel|List ten ideas for anything|Rearrange a shelf artfully|Practice lettering|Draw a plant|Describe a place in detail|Hum and record a melody|Craft something from scrap paper|Plan a small creative project|Draw with your other hand|Make a mood board on paper|Write a caption for an old photo|Build something from household items|Color a pattern");
+group("Home","Small upkeep keeps your base strong.","Scrub a stove top|Clean the microwave|Wipe cabinet doors|Sweep the doorstep|Clean a window|Wipe the fan or vents when switched off|Change a pillowcase|Sort the pantry|Clean a water bottle|Sanitize the remote|Organize the medicine shelf labels|Rinse a lunch container|Wipe the refrigerator handle and shelves|Tidy under the bed|Clean shoes|Brush lint off clothes|Sew on a loose button|Organize spice jars|Clean the bathroom counter|Replace a worn sponge|Wipe skirting boards|Sort recycling by type|Air out your pillows|Wipe a lamp|Organize the cleaning supplies");
 const MINS=[3,5,8,10,15],PAY={3:{xp:5,gold:2},5:{xp:8,gold:3},8:{xp:10,gold:4},10:{xp:12,gold:5},15:{xp:18,gold:7}};
-const ALL=Object.entries(LIGHT).flatMap(([a,why])=>MINS.map(m=>({text:`${a} (up to ${m} min)`,desc:`${a}. Take up to ${m} minutes. ${why}`,mins:m,reward:PAY[m]})));
+const ALL=Object.entries(LIGHT).map(([a,v],n)=>{const m=MINS[n%5];return {text:`${a} (up to ${m} min)`,desc:`${a}. Take up to ${m} minutes. ${v.why}`,cat:v.cat,mins:m,reward:PAY[m]};});
 window.LIGHT_COUNT=ALL.length;
 const rand=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),pick=()=>ALL[rand(0,ALL.length-1)];
 const local=ms=>{const d=new Date(ms);return new Date(ms-d.getTimezoneOffset()*6e4).toISOString().slice(0,16);};
 const span=m=>m<60?m+" min":Math.floor(m/60)+" h"+(m%60?" "+m%60+" min":"");
-function addTask(q,extra){state.todos.unshift({id:"q"+Date.now(),text:q.text,desc:q.desc,tier:"low",cat:"General",mins:q.mins,reward:q.reward,done:false,due:"",...extra});saveState();render();}
+function addTask(q,extra){state.todos.unshift({id:"q"+Date.now(),text:q.text,desc:q.desc,tier:"low",cat:q.cat||"General",mins:q.mins,reward:q.reward,done:false,due:"",...extra});saveState();render();}
 
 const gift=document.createElement("button");gift.id="gift";gift.type="button";gift.setAttribute("aria-label","Bonus quests");
 gift.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11h16v10H4zM3 7h18v4H3zM12 7v14M12 7C7 7 7 2 12 7c5-5 5 0 0 0"/></svg><b></b>';document.body.appendChild(gift);
@@ -1869,7 +1878,7 @@ const badgeIt=()=>gift.querySelector("b").textContent=state.offer?"1":"";
 function body(){
   const o=state.offer,box=$("giftBody");
   if(!o){box.innerHTML="<p>No bonus quest right now. Check back later.</p>";return;}
-  box.innerHTML=`<h3>${esc(o.text)}</h3><p>${esc(o.desc)}</p><p><br>Reward: +${o.reward.xp} XP, +${o.reward.gold} gold<br>Time limit: ${span(o.limit)}<br>Offer ends in: ${span(Math.max(1,Math.ceil((o.until-Date.now())/6e4)))}</p><p><br><button type="button" class="btn-primary" id="gYes">Accept</button> <button type="button" class="btn-ghost" id="gNo">Decline</button></p>`;
+  box.innerHTML=`<h3>${esc(o.text)}</h3><p>${esc(o.desc)}</p><p><br>Category: ${esc(o.cat||"General")}<br>Reward: +${o.reward.xp} XP, +${o.reward.gold} gold<br>Time limit: ${span(o.limit)}<br>Offer ends in: ${span(Math.max(1,Math.ceil((o.until-Date.now())/6e4)))}</p><p><br><button type="button" class="btn-primary" id="gYes">Accept</button> <button type="button" class="btn-ghost" id="gNo">Decline</button></p>`;
   $("gYes").onclick=()=>{if(state.offer!==o||Date.now()>o.until){tickBonus();body();return;}state.offer=null;addTask(o,{bonus:true,due:local(Date.now()+o.limit*6e4)});badgeIt();$("giftDlg").close();};
   $("gNo").onclick=()=>{state.offer=null;saveState();badgeIt();$("giftDlg").close();};
 }
@@ -1989,7 +1998,7 @@ body[data-page=settings] #setCard,body[data-page=settings] .sys-backup{display:b
 #subNav{grid-template-columns:repeat(3,1fr);border:1px solid #38bdf855;border-radius:8px}
 body[data-page=user] #subNav{display:grid!important}
 #bang{left:auto!important;right:18px;top:10px;bottom:auto!important;width:36px!important;height:36px!important;font-size:20px}
-#gift{display:none!important}
+#gift{left:16px;top:10px!important;width:38px;height:38px}
 #ball{bottom:calc(80px + env(safe-area-inset-bottom))!important;border-color:#00f0ff!important;box-shadow:0 0 18px #00f0ff88!important}
 .nav-tabs{bottom:calc(110px + env(safe-area-inset-bottom))!important}
 .nav-tabs .tab-btn i,.plus{border-color:#00f0ff!important;box-shadow:none}
@@ -2020,8 +2029,8 @@ $("setSound").onclick=()=>$("soundBtn").click();
 let shown;
 function draw(){
   $("setName").textContent=$("playerName").textContent;$("setSound").textContent=state.sound?"Sound: on":"Sound: off";
-  const o=state.offer;offer.classList.toggle("has",!!o);
-  if(o===shown)return;shown=o;if(!o){offer.innerHTML="";return;}
+  const o=state.offer;offer.classList.add("has");
+  const key=o||"wait"+Math.ceil((state.nextBonus-Date.now())/6e4);if(key===shown)return;shown=key;if(!o){offer.innerHTML=`<h3>// BONUS QUEST</h3><p>Next bonus quest in about ${Math.max(1,Math.ceil((state.nextBonus-Date.now())/6e4))} min.</p>`;return;}
   offer.innerHTML=`<h3>// BONUS QUEST</h3><p>${esc(o.text)}<br><span style="color:#fbbf24">Reward: +${o.reward.xp} XP, +${o.reward.gold} GOLD</span></p><button type="button" class="btn-primary">Accept</button> <button type="button" class="btn-ghost">Decline</button> <button type="button" class="btn-ghost">Details</button>`;
   const [yes,no,more]=offer.querySelectorAll("button"),run=id=>{$("gift").click();if(id){const b=$(id);if(b)b.click();}render();};
   yes.onclick=()=>run("gYes");no.onclick=()=>run("gNo");more.onclick=()=>run();
@@ -2029,6 +2038,34 @@ function draw(){
 const base=render;render=function(){base();draw();};
 setInterval(draw,5000);
 subPage("stats");page("home");render();
+})();
+</script>
+<script>
+(()=>{
+const fresh={Tidy:"Discipline",Movement:"Vitality",Calm:"Focus",Learning:"Intellect",Kindness:"Execution",Admin:"Execution",Study:"Intellect",Fitness:"Vitality",Creativity:"Intellect",Home:"Discipline"};
+if(!state.catsV){const c=cats();Object.entries(fresh).forEach(([k,v])=>{if(!c[k])c[k]=v;});state.catsV=1;saveState();}
+[...document.querySelectorAll("button")].forEach(b=>{if(b.textContent==="+ Category / remove")b.remove();});
+const STATS=["Focus","Discipline","Intellect","Execution","Vitality"],box=$("setCard");
+const sec=document.createElement("div");sec.innerHTML='<h3 style="margin-top:18px">// QUEST CATEGORIES</h3><div id="catList"></div><input id="catName" class="sys-input" maxlength="30" placeholder="New category name" style="width:100%;box-sizing:border-box;margin:10px 0"><button type="button" class="btn-primary" id="catAdd">Add category</button><p id="catMsg" style="margin-top:8px"></p>';box.appendChild(sec);
+function draw(){
+  const list=$("catList");list.innerHTML="";
+  Object.entries(cats()).forEach(([name,v])=>{
+    const d=document.createElement("details"),has=[].concat(v);
+    d.innerHTML=`<summary style="padding:10px 0">${esc(name)} <small style="color:#7fd4ff">→ ${esc(has.join(", "))}</small></summary>`+STATS.map(x=>`<label style="display:inline-flex;gap:6px;margin:0 12px 10px 0"><input type="checkbox" value="${x}" ${has.includes(x)?"checked":""}>${x}</label>`).join("")+(name==="General"?"":'<button type="button" class="btn-ghost">Remove</button>');
+    d.querySelectorAll("input").forEach(c=>c.onchange=()=>{const picked=[...d.querySelectorAll("input:checked")].map(i=>i.value);if(!picked.length){c.checked=true;return;}
+      const done=state.todos.filter(t=>t.done&&t.cat===name).length;bump(cats()[name],-done);cats()[name]=picked;bump(picked,done);
+      d.querySelector("small").textContent="→ "+picked.join(", ");saveState();});
+    const rm=d.querySelector("button");if(rm)rm.onclick=()=>{if(!confirm("Remove the category "+name+"?"))return;const done=state.todos.filter(t=>t.done&&t.cat===name).length;bump(cats()[name],-done);bump("Execution",done);state.todos.forEach(t=>{if(t.cat===name)t.cat="General";});delete cats()[name];saveState();draw();render();};
+    list.appendChild(d);
+  });
+}
+$("catAdd").onclick=()=>{const n=$("catName").value.trim();if(!n||Object.keys(cats()).some(k=>k.toLowerCase()===n.toLowerCase())){$("catMsg").textContent="Type a new, unused name.";return;}cats()[n]=["Execution"];$("catName").value="";$("catMsg").textContent="Added. Open it to choose its stats.";saveState();draw();render();window.sfx&&sfx("done");};
+document.addEventListener("click",e=>{
+  if(!window.sfx)return;
+  const n=e.target.closest("#dock button,#subNav button,#qNav button")?"tap":e.target.closest("#ball")?"menu":e.target.closest(".btn-del,[data-del]")?"del":e.target.closest("#offerCard .btn-primary,#gYes")?"done":"";
+  if(n)sfx(n);
+},true);
+draw();render();
 })();
 </script>
 </body>
