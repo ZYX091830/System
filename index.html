@@ -591,6 +591,7 @@ button{min-height:40px;touch-action:manipulation}
     <button class="tab-btn" data-tab="todos">Tasks</button>
     <button class="tab-btn" data-tab="dailies">Habits</button>
     <button class="tab-btn" data-tab="journal">Journal</button>
+    <button class="tab-btn" data-tab="oracle">Oracle</button>
     <button class="tab-btn" data-tab="focus">Focus</button>
     <button class="tab-btn" data-tab="gates">Gates</button>
     <button class="tab-btn" data-tab="shop">Rewards</button>
@@ -602,6 +603,7 @@ button{min-height:40px;touch-action:manipulation}
   <!-- TAB 1: ONE-OFF TASKS (TO-DOS) -->
   <section id="tab-today" class="sys-frame tab-panel active"><div id="cal"></div><div class="tdHead"><b>Today</b><button type="button" class="btn-primary" id="tdAdd" aria-label="Add task">+</button></div><ul id="tdList" class="item-list"></ul></section>
   <section id="tab-journal" class="sys-frame tab-panel"><div class="panel-title">Journal</div><ul id="journalList" class="item-list"></ul></section>
+  <section id="tab-oracle" class="sys-frame tab-panel"></section>
   <section id="tab-todos" class="sys-frame tab-panel">
     <div class="panel-header">
       <span class="panel-title">Quest Queue (To-Dos)</span>
@@ -1091,6 +1093,7 @@ button{min-height:40px;touch-action:manipulation}
         grantRewards(xpReward, goldReward);
         bump("Focus", 1);
         state.focusCount = (state.focusCount || 0) + 1;
+        window.onFocus && onFocus(focusMinutes);
         if (state.penalty) { state.penalty = false; popup("Penalty cleared", "Your XP is safe."); }
         saveState();
         render();
@@ -1406,8 +1409,8 @@ body{padding-bottom:110px}
 const nav=document.querySelector(".nav-tabs"),ball=document.createElement("button");
 ball.type="button";ball.id="ball";ball.setAttribute("aria-label","Menu");
 const scrim=document.createElement("div"),ticks=document.createElement("b");scrim.id="scrim";ticks.id="ticks";
-const tabs=[...nav.querySelectorAll(".tab-btn")].filter(t=>{const keep=["todos","journal","focus","shop"].includes(t.dataset.tab);if(!keep)t.style.display="none";return keep;});
-const IC={journal:"M6 3h13v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM4 18h15M8 8h7M8 12h7",today:"M4 5h16v16H4zM4 10h16M8 3v4M16 3v4",todos:"M4 4h16v16H4zM8 12l3 3 5-6",dailies:"M20 12a8 8 0 1 1-3-6M20 4v5h-5",focus:"M12 3a9 9 0 1 0 .1 0M12 8a4 4 0 1 0 .1 0M12 12h.1",shop:"M4 10h16v11H4zM3 7h18v3H3zM12 7v14M12 7C7 7 7 2 12 7c5-5 5 0 0 0",gates:"M5 21V9a7 7 0 0 1 14 0v12M3 21h18M12 21v-9",stats:"M4 20h17M7 20v-7M12 20V5M17 20v-10",money:"M3 7h18v13H3zM3 7l13-4v4M16 13h5",fit:"M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"};
+const tabs=[...nav.querySelectorAll(".tab-btn")].filter(t=>{const keep=["todos","oracle","journal","focus","shop"].includes(t.dataset.tab);if(!keep)t.style.display="none";return keep;});
+const IC={oracle:"M12 3a9 9 0 1 0 .1 0M8 12s1.5-3 4-3 4 3 4 3-1.5 3-4 3-4-3-4-3M12 12h.1",journal:"M6 3h13v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM4 18h15M8 8h7M8 12h7",today:"M4 5h16v16H4zM4 10h16M8 3v4M16 3v4",todos:"M4 4h16v16H4zM8 12l3 3 5-6",dailies:"M20 12a8 8 0 1 1-3-6M20 4v5h-5",focus:"M12 3a9 9 0 1 0 .1 0M12 8a4 4 0 1 0 .1 0M12 12h.1",shop:"M4 10h16v11H4zM3 7h18v3H3zM12 7v14M12 7C7 7 7 2 12 7c5-5 5 0 0 0",gates:"M5 21V9a7 7 0 0 1 14 0v12M3 21h18M12 21v-9",stats:"M4 20h17M7 20v-7M12 20V5M17 20v-10",money:"M3 7h18v13H3zM3 7l13-4v4M16 13h5",fit:"M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"};
 tabs.forEach((t,i)=>{const ic=document.createElement("i"),sp=document.createElement("span"),k=tabs.length-1-i;sp.textContent=t.textContent;ic.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[t.dataset.tab]}"/></svg>`;t.replaceChildren(ic,sp);});
 nav.prepend(ticks);document.body.append(scrim,nav,ball);
 const N=tabs.length,STEP=30,LOOP=N*STEP,R=185,MID=-45;let rot=0,isOpen=false;
@@ -1695,15 +1698,17 @@ const missed=()=>[...state.todos.filter(t=>!t.done&&t.due&&new Date(t.due)<Date.
 window.badge=()=>{const n=(state.notices||[]).filter(x=>!x.read).length||missed().length+(state.penalty?1:0);bang.querySelector("b").textContent=n||"";};
 bang.onclick=()=>{
   const m=missed(),n=state.notices||[];
-  const bad=x=>x.title.includes("Penalty")&&!x.title.includes("cleared");
+  const type=x=>/achievement/i.test(x.title)?"achievement":/⚠|penalty|overdue/i.test(x.title)&&!/cleared/i.test(x.title)?"warning":"reminder";
   const item=x=>`<p><b>${esc(x.title)}</b><br>${esc(x.text)}<br><small>${when(x.time)}</small></p>`;
   const names=(state.missedHabits&&state.missedHabits.length?state.missedHabits:state.dailies.filter(d=>d.misses).map(d=>d.text));
   let red="";
   if(state.penalty)red+=`<b>Penalty quest</b><p>Missed habits:</p><ul>${names.map(x=>`<li>${esc(x)}</li>`).join("")||"<li>A daily quest</li>"}</ul><p>How to fix it: finish one focus session today, or lose 50 XP.</p>`;
   if(m.length)red+="<p><b>Missed quests</b></p>"+m.map(x=>`<p>${esc(x.name)}<br><small>Was due ${when(x.due)}. Finish it within 3 days of the deadline to avoid a penalty.</small></p>`).join("");
-  red+=n.filter(bad).map(item).join("");
-  const blue=n.filter(x=>!bad(x)).map(item).join("");
-  $("noticeBody").innerHTML=(red?`<div class="box red">${state.penalty?'<button type="button" class="fix" aria-label="Fix penalty">?</button>':""}${red}</div>`:"")+(blue?`<div class="box blue"><b>Reminders and updates</b>${blue}</div>`:"")+(n.length?'<button type="button" class="btn-ghost" id="nClear">Clear notices</button>':red?"":"<p>No notifications.</p>");
+  const of=t=>n.filter(x=>type(x)===t).map(item).join("");
+  red+=of("warning");
+  const box=(cls,label,html)=>html?`<div class="box ${cls}"><h4>${label}</h4>${html}</div>`:"";
+  const boxes=box("red","⚠ WARNINGS",red)+box("blue","REMINDERS",of("reminder"))+box("gold","★ ACHIEVEMENTS",of("achievement"));
+  $("noticeBody").innerHTML=(boxes||'<p>No active notices.</p>')+(n.length?'<button type="button" class="btn-ghost" id="nClear">Clear notices</button>':"");
   const fix=$("noticeBody").querySelector(".fix");if(fix)fix.onclick=()=>$("fixDlg").showModal();
   if($("nClear"))$("nClear").onclick=()=>{state.notices=[];saveState();badge();$("noticeDlg").close();};
   n.forEach(x=>x.read=true);saveState();badge();$("noticeDlg").showModal();
@@ -1989,7 +1994,7 @@ document.querySelector(".app-shell").appendChild(box);
 const f=box.querySelector("#impFile");
 box.querySelector("#expBtn").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(state)],{type:"application/json"}));a.download=`system-backup-${getToday()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);};
 box.querySelector("#impBtn").onclick=()=>f.click();
-f.onchange=async()=>{try{const d=JSON.parse(await f.files[0].text());if(!Array.isArray(d.todos)||!Array.isArray(d.dailies))throw 0;if(confirm("Replace everything on this device with this backup?")){localStorage.setItem(STORAGE_KEY,JSON.stringify(d));location.reload();}}catch{alert("That file isn't a backup from this app.");}f.value="";};
+f.onchange=async()=>{try{const d=JSON.parse(await f.files[0].text());if(!Array.isArray(d.todos)||!Array.isArray(d.dailies))throw 0;if(confirm("Replace everything on this device with this backup?")){const a=state.lifetime||{},m=d.lifetime||(d.lifetime={});for(const k in a){if(typeof a[k]==="number")m[k]=Math.max(a[k],m[k]||0);else m[k]={...a[k],...m[k]};}m.importsCount=(m.importsCount||0)+1;d.achievementsUnlocked={...d.achievementsUnlocked,...state.achievementsUnlocked};d.unlockedTitles=[...new Set([...(d.unlockedTitles||[]),...(state.unlockedTitles||[])])];localStorage.setItem(STORAGE_KEY,JSON.stringify(d));location.reload();}}catch{alert("That file isn't a backup from this app.");}f.value="";};
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
 })();
 </script>
@@ -2275,68 +2280,381 @@ new MutationObserver(place).observe(dock,{subtree:true,attributes:true,attribute
 body[data-page=user][data-sub=ach] #tab-ach{display:block!important}
 #subNav{grid-template-columns:repeat(4,1fr)!important}
 #subNav button{font-size:12px;padding:0 2px}
-#achFilter{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0}
-#achFilter button{min-height:36px;padding:0;font-size:12px}
-#achFilter button.on{background:#00f0ff22;border-color:#00f0ff}
-.ach{border:1px solid #38bdf844;border-radius:10px;padding:10px;margin-bottom:8px}
-.ach.got{border-color:#fbbf24;background:#fbbf2412}
-.ach header{display:flex;justify-content:space-between;gap:8px;align-items:center}
-.ach progress{width:100%;height:8px;margin:6px 0 2px;accent-color:#00f0ff}
-.ach small{color:#9fb3cc}
-.ach button{min-height:34px;border-color:#fbbf24;color:#fbbf24;white-space:nowrap}
+#orvBox{margin-bottom:0!important}
+#orvList{max-height:58vh!important}
 </style>
 <script>
 (()=>{
-const DEF=[],add=(group,key,title,unit,list)=>list.forEach((goal,i)=>DEF.push({id:key+goal,group,key,goal,title:`${title} ${["I","II","III","IV","V","VI","VII","VIII","IX","X","XI","XII","XIII","XIV","XV","XVI","XVII"][i]}`,desc:goal===1?unit.replace("#","1").replace("entries","entry").replace(/(task|time|gate|quest|session|workout|day)s\b/,"$1"):unit.replace("#",goal.toLocaleString("en")),gold:Math.min(100,5*(i+1))}));
-add("Quests","tasks","Quest Hunter","Complete # tasks",[1,5,10,25,50,75,100,200,300,500]);
-add("Quests","habits","Routine Keeper","Check off habits # times",[1,7,14,30,60,100,200,365]);
-add("Quests","streak","Unbroken","Reach a # day habit streak",[3,7,14,21,30,60,100]);
-add("Quests","gates","Gate Breaker","Clear # gates",[1,3,5,10,20,50]);
-add("Quests","bonus","Opportunist","Finish # bonus quests",[1,5,10,25,50,100]);
-add("Quests","focus","Deep Focus","Finish # focus sessions",[1,5,10,25,50,100,250]);
-add("Quests","journal","Chronicler","Keep # journal entries",[1,5,10,30,60,100,365]);
-add("Quests","level","Ascension","Reach level #",[3,6,10,20,30,45,60]);
-["Focus","Discipline","Intellect","Execution","Vitality"].forEach(n=>add("Quests","stat"+n,n,`Raise ${n} to #`,[15,25,50]));
-add("Savings","saved","Treasury","Have # saved across your accounts",[100,500,1000,2000,5000,10000,20000,30000,50000,75000,100000,150000,200000,250000,500000,750000,1000000]);
-add("Savings","income","Earner","Record # income entries",[1,10,25,50,100]);
-add("Fitness","workouts","Iron Body","Complete # workouts",[1,5,10,25,50,100,200,365]);
-add("Fitness","steps","Road Walker","Log # steps in total",[10000,50000,100000,250000,500000,1000000,2500000,5000000]);
-add("Fitness","best","Long March","Walk # steps in one day",[3000,5000,8000,10000,15000,20000]);
-add("Fitness","goalDays","Step Master","Meet your step goal on # days",[1,3,7,14,30,60,100,365]);
-window.ACH_COUNT=DEF.length;
-function values(){
-  const seen=state.seen||(state.seen={tasks:{},bonus:{},habits:{},gates:{}});
-  state.todos.forEach(t=>{const k=t.id||t.text,set=t.bonus?seen.bonus:seen.tasks;if(t.done){set[k]=1;if(t.bonus)seen.tasks[k]=1;}else{delete set[k];delete seen.tasks[k];}});
-  state.dailies.forEach(d=>{const k=(d.id||d.text)+"|"+getToday();if(d.done)seen.habits[k]=1;else delete seen.habits[k];});
-  state.gates.forEach(g=>{if(g.steps.length&&g.steps.every(x=>x.done))seen.gates[g.name]=1;});
-  const size=o=>Object.keys(o).length,steps=Object.values(state.steps||{}).map(Number).filter(n=>n>0),goal=state.stepGoal||6000;
-  state.bestStreak=Math.max(state.bestStreak||0,0,...state.dailies.map(d=>d.streak||0));
-  state.workoutTotal=Math.max(state.workoutTotal||0,(state.routines||[]).reduce((n,r)=>n+(r.count||0),0));
-  const v={tasks:size(seen.tasks),bonus:size(seen.bonus),habits:size(seen.habits),gates:size(seen.gates),streak:state.bestStreak,focus:state.focusCount||0,journal:(state.journal||[]).length,level:getLevelStats(state.totalXp).lvl,
-    saved:(state.money||[]).reduce((n,m)=>n+(m.type==="in"?m.amt:m.type==="out"?-m.amt:0),0),income:(state.money||[]).filter(m=>m.type==="in").length,
-    workouts:state.workoutTotal,steps:steps.reduce((a,b)=>a+b,0),best:Math.max(0,...steps),goalDays:steps.filter(n=>n>=goal).length};
-  ["Focus","Discipline","Intellect","Execution","Vitality"].forEach(n=>v["stat"+n]=(state.stats||{})[n]||0);
-  return v;
-}
-const panel=document.createElement("section");panel.id="tab-ach";panel.className="sys-frame";panel.innerHTML='<h3 id="achHead"></h3><div id="achFilter"></div><div id="achList"></div>';
-document.querySelector(".app-shell").appendChild(panel);
+const panel=document.createElement("section");panel.id="tab-ach";panel.className="sys-frame";document.querySelector(".app-shell").appendChild(panel);
 const tab=document.createElement("button");tab.type="button";tab.dataset.k="ach";tab.textContent="Awards";$("subNav").appendChild(tab);
-tab.onclick=()=>{document.body.dataset.sub="ach";$("subNav").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b===tab));draw(values());};
-let filter="All";
-["All","Quests","Savings","Fitness"].forEach(f=>{const b=document.createElement("button");b.type="button";b.className="btn-ghost"+(f==="All"?" on":"");b.textContent=f;b.onclick=()=>{filter=f;[...$("achFilter").children].forEach(x=>x.classList.toggle("on",x===b));draw(values());};$("achFilter").appendChild(b);});
-function draw(v){
-  const got=state.unlocked||{},claimed=state.claimed||{};
-  $("achHead").textContent=`// ACHIEVEMENTS ${Object.keys(got).length} / ${DEF.length}`;
-  const list=DEF.filter(a=>filter==="All"||a.group===filter).sort((a,b)=>(!!got[b.id]&&!claimed[b.id])-(!!got[a.id]&&!claimed[a.id])||!!got[a.id]-!!got[b.id]);
-  $("achList").innerHTML=list.map(a=>{const now=got[a.id]?a.goal:Math.max(0,Math.min(a.goal,v[a.key]||0));return `<div class="ach${got[a.id]?" got":""}"><header><b>${got[a.id]?"★ ":""}${a.title}</b>${got[a.id]?(claimed[a.id]?"<small>Claimed</small>":`<button type="button" class="btn-ghost" data-claim="${a.id}">+${a.gold} gold</button>`):`<small>${a.gold} gold</small>`}</header><small>${a.desc}</small><progress max="${a.goal}" value="${now}"></progress><small>${got[a.id]?"Unlocked "+got[a.id]:Math.floor(now).toLocaleString("en")+" / "+a.goal.toLocaleString("en")}</small></div>`;}).join("");
+tab.onclick=()=>{document.body.dataset.sub="ach";$("subNav").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b===tab));};
+if(state.unlocked||state.claimed){delete state.unlocked;delete state.claimed;state.notices=(state.notices||[]).filter(n=>n.title!=="Achievement unlocked");saveState();}
+})();
+</script>
+<style>
+#noticeBody{display:flex;flex-direction:column;gap:10px;max-height:56vh;overflow-y:auto;padding:2px 4px 4px}
+#noticeBody>*{flex:none}
+#noticeBody .box{margin:0;border:1px solid;border-radius:10px;padding:12px}
+#noticeBody .box h4{margin:0 0 8px;font:700 15px Rajdhani,sans-serif;letter-spacing:.14em}
+#noticeBody .box.red{border-color:rgba(255,77,94,.75);background:rgba(90,14,24,.42);box-shadow:0 0 12px rgba(255,77,94,.22)}
+#noticeBody .box.red h4{color:#ff4d5e}
+#noticeBody .box.blue{border-color:rgba(56,189,248,.65);background:rgba(10,32,58,.45);box-shadow:none}
+#noticeBody .box.blue h4{color:#38bdf8}
+#noticeBody .box.gold{border-color:rgba(245,208,97,.75);background:rgba(74,54,12,.38);box-shadow:0 0 12px rgba(212,175,55,.24)}
+#noticeBody .box.gold h4{color:#f5d061}
+</style>
+<script>
+(()=>{
+const L=()=>state.lifetime||(state.lifetime={}),add=(k,n=1)=>L()[k]=(L()[k]||0)+n,top=(k,v)=>L()[k]=Math.max(L()[k]||0,v||0);
+const run=days=>{let r=0,best=0,prev=0;days.sort().forEach(d=>{const t=Date.parse(d);r=Math.round((t-prev)/864e5)===1?r+1:1;prev=t;best=Math.max(best,r);});return best;};
+window.scanMore=(l,put,size)=>{
+  const now=Date.now(),set=k=>l.sets[k]||{};
+  if(state.penalty){l.wasPenalty=1;l.cleanSince=now;}else if(!l.cleanSince)l.cleanSince=now;
+  l.clean=Math.floor((now-l.cleanSince)/864e5);top("focusSessions",state.focusCount);
+  (state.gates||[]).forEach(g=>{const id=g.name;put("gates",id);g.steps.forEach(s=>{if(s.done)put("steps",id+"|"+s.text);});
+    if(g.steps.length&&g.steps.every(s=>s.done)&&!set("cleared")[id]){put("cleared",id);l["rank"+(g.diff||"D")]=1;if(g.due&&+new Date(g.due)>now)add("gatesOnTime");if(g.steps.length>=6)add("gates6PlusSteps");}});
+  l.gatesOpened=size("gates");l.gateStepsDone=size("steps");l.gatesCleared=size("cleared");
+  const sig=l.journalSig||(l.journalSig={}),seen={};
+  (state.journal||[]).forEach(j=>{const k=j.id+"|"+j.date,v=(j.title||"")+"|"+j.text;seen[k]=1;if(k in sig&&sig[k]!==v)add("journalsEdited");sig[k]=v;put("entries",k);put("jdays",j.date);put("months",j.date.slice(0,7));if(j.text.length>=500)l.journals500Plus=1;});
+  Object.keys(sig).forEach(k=>{if(!seen[k]){add("journalsDeleted");delete sig[k];}});
+  l.journalsCreated=size("entries");l.months=size("months");l.journalRun=run(Object.keys(set("jdays")));
+  state.dailies.forEach(d=>{if(d.done&&needsNote(d))put("reading",(d.id||d.text)+"|"+getToday());});l.readingHabitsDone=size("reading");
+  const money=state.money||[],month=getToday().slice(0,7),net={};
+  top("moneyEntries",money.filter(m=>m.type!=="transfer").length);top("transfersDone",money.filter(m=>m.type==="transfer").length);top("accounts",(state.accounts||[]).length);
+  money.forEach(m=>{const k=(m.date||"").slice(0,7);if(m.type!=="transfer"&&k&&k<month)net[k]=(net[k]||0)+(m.type==="in"?m.amt:-m.amt);if(m.type==="out")put("expCats",m.cat);});
+  top("surplus",Object.values(net).filter(v=>v>0).length);l.expCats=size("expCats");
+  top("goldHeld",state.gold);
+  const steps=state.steps||{},days=Object.keys(steps),goal=state.stepGoal||6000;
+  days.forEach(d=>{const n=+steps[d]||0;if(n>0){top("stepsSaves",1);top("stepBest",n);if(n>=goal)l.goalHit=1;
+    top("stepWeek",days.filter(x=>{const g=(Date.parse(d)-Date.parse(x))/864e5;return g>=0&&g<7;}).reduce((a,x)=>a+(+steps[x]||0),0));}});
+  if(l.lastGoal&&goal>l.lastGoal&&days.length>=3)l.goalUp=1;l.lastGoal=goal;
+  const rs=state.routines||[];top("routines",rs.length);top("workoutsDone",rs.reduce((a,r)=>a+(r.count||0),0));
+  rs.forEach(r=>{if(r.last)put("workDays",String(r.last).slice(0,10));});
+  if(Object.keys(set("workDays")).some(d=>set("focusDays")[d]))l.sync=1;
+  state.todos.forEach(t=>{if(!t.bonus)return;put("bonusA",t.id);if(t.done&&!set("bonusD")[t.id]){put("bonusD",t.id);if(+new Date(t.due)>now)add("bonusQuestsFast");}});
+  l.bonusQuestsAccepted=size("bonusA");l.bonusQuestsDone=size("bonusD");
+  const stats=["Focus","Discipline","Intellect","Execution","Vitality"].map(n=>(state.stats||{})[n]||0);
+  top("level",getLevelStats(state.totalXp).lvl);top("statMin",Math.min(...stats));top("statMax",Math.max(...stats));top("vitality",stats[4]);
+};
+window.onFocus=min=>{
+  const l=L(),today=getToday(),label=$("focusTaskLabel").value.trim();
+  add("focusSessions");add("focusMinutes",min);if([15,25,45].includes(min))add("focus"+min);if(label)add("focusNamed");if(!l.paused)add("focusNoPause");
+  if(l.wasPenalty){add("penaltiesCleared");l.wasPenalty=0;}
+  if(l.day!==today){l.day=today;l.dayCount=0;}l.dayCount++;top("dayBest",l.dayCount);
+  l.sets||(l.sets={});(l.sets.focusDays||(l.sets.focusDays={}))[today]=1;
+};
+addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;const text=b.textContent.trim();
+  if(b.id==="timerStartBtn"){if(text==="PAUSE")L().paused=1;else if(text==="START")L().paused=0;}
+  if(b.closest("#suggestion")&&/^start/i.test(text))add("focusFromSuggestion");
+  if(b.closest("#shopList")){const gold=state.gold;setTimeout(()=>{if(state.gold<gold){add("rewardsRedeemed");saveState();}},100);}
+},true);
+addEventListener("input",e=>{if(e.target.id==="jSearch"&&!L().searches){L().searches=1;saveState();}},true);
+})();
+</script>
+<style>
+dialog.win#orvDlg{border-top-color:#d4af37;border-bottom-color:#d4af37;background:#0e0d0bfa;box-shadow:0 0 30px #d4af3788,inset 0 0 28px #d4af3733;color:#f7edd0;text-align:center}
+#orvDlg .winIn{border-color:#f5d061}
+#orvDlg h3{color:#f5d061;margin:8px 0}
+.orvTag{font:700 12px monospace!important;color:#f5d061;letter-spacing:.06em}
+.pill{display:inline-block;border:1px solid #d4af37;border-radius:20px;padding:1px 10px;font-size:11px;color:#f5d061}
+#orvOk{width:100%;margin-top:12px;min-height:46px;background:linear-gradient(#f5d061,#d4af37);color:#1a1405;border:0;border-radius:8px;font-weight:800;font-size:16px}
+#orvBox{margin-bottom:16px}
+#orvBox .orv{border:1px solid #d4af3744;border-radius:10px;padding:10px;margin-bottom:8px}
+#orvBox .orv.got{border-color:#d4af37;background:#4a360c55}
+#orvBox select{width:100%;margin:8px 0}
+#equipped{color:#f5d061;font-size:12px;font-style:italic}
+</style>
+<dialog class="win" id="orvDlg"><div class="winIn"><div id="orvBody"></div><button type="button" id="orvOk">Ok</button></div></dialog>
+<script>
+(()=>{
+const SECTIONS=["First Steps","Task Execution","Habits & Discipline","Focus & Flow","Gates","Journal","Money","Fitness","Bonus, Ranks & Meta"],ENDS=[15,32,48,63,76,88,100,112,125];
+const DATA=`First Breath|Complete your first quest|Before the Star Stream judges your crown, it listens to whether your lungs can draw a second draft of air.|20|10|quests:1
+Reading the Scenario|Open the Notifications (!) window|Even a flawed prophecy is kinder than silence; you lifted the veil to see what the walls were whispering.|15|0|notifOpens:1
+Voice of the Player|Rename your player from Solo Player|A nameless incarnation is easily overwritten by fate—so you carved your own syllable into the margin.|15|0|renamed:1
+Acoustic Calibration|Toggle sound on/off in Settings|You tuned the threshold between noise and omen, deciding when the System is allowed to speak.|10|0|soundToggles:1
+Arcane Dial|Open and spin the radial menu|A brass compass spun in the dark does not promise north, only that you refuse to stand still.|15|0|ballSpins:1
+Threefold Ledger|Swipe across all three Quest sub-tabs|Tomorrow's errand, today's vow, and the ruin waiting at the end—all three belong to the same story.|15|0|subTabs:3
+Cartographer of Now|Switch months in the Today calendar|You stepped outside the present frame to verify that winter and spring still obey their contracts.|15|0|monthSwitches:1
+Taxonomist|Add a custom quest category|To name a thing is to domesticate it; you built a new shelf for burdens that had no home.|25|10|customCats:1
+Stat Weaver|Assign multiple stats to a single category|Few trials are pure—most demand both the steadiness of a blade and the patience of a scholar.|25|10|multiCats:1
+Emergency Broadcast|Open the Warning / Penalty modal|You looked straight into the red ink of consequence without flinching away from the ledger.|15|0|penaltyModalOpens:1
+Vault Keeper|Export a JSON backup|Against collapsing servers and cruel timelines, you folded a copy of your reality into amber.|30|0|exportsCount:1
+Timeline Restoration|Import/restore a JSON backup|A regression is not a confession of defeat; it is a second reading of a page you refused to lose.|30|0|importsCount:1
+Zero-Waste Queue|Use "Clear Completed" on your task list|Ashes must be swept before new incense can burn; you cleared the ghosts of finished work.|15|0|clearCompletedClicks:1
+Inspector|Open the ? info modal|Every footnote hides a trap or a blessing—you read the fine print where others skipped.|15|0|infoInspects:1
+Compass of Minutes|Use "Free right now? Get a suggestion"|When the constellations left a blank space in your hour, you asked the story for its next line.|20|0|suggestionClicks:1|Reader Who Refused to Stay Idle
+Clear the Board|Complete 5 tasks|Five small stones lifted from the path; the road is no lighter, yet your stride has found its cadence.|40|15|todosDone:5
+Momentum|Complete 15 tasks|What begins as deliberate effort eventually borrows gravity from itself.|75|30|todosDone:15
+Relentless|Complete 35 tasks|Doubt grows tired long before a stubborn hand does.|140|55|todosDone:35
+Century of Closures|Complete 100 tasks|One hundred doors shut behind you—each one a promise kept instead of a regret postponed.|300|120|todosDone:100
+Heavy Crown|Complete 10 HIGH-priority tasks|You did not defer the iron to the end; you bore the heaviest weight while your shoulders were still warm.|90|40|highPriorityTodosDone:10
+Deadline Runner|Complete a task before its due date expires|You outran the hourglass by a breath, leaving time itself empty-handed at the finish line.|50|20|onTime:1
+Beat the Clock|Complete a task with a time limit set|Inside a measured cage, you struck true before the bell could claim the round.|40|15|timed:1
+Calendarbound|Use "Remind me" to export a deadline|You nailed a lantern to a future date so your future self would not walk it blind.|25|0|calendarExports:1
+Category Nomad|Complete tasks in 5 different categories|A traveler who knows only one district owns nothing; you learned the grammar of five realms.|80|35|categories:5
+Omnidisciplinary|Complete tasks in 10 different categories|The Bureauing scribes struggle to file you—you keep answering every summons in a different tongue.|160|70|categories:10
+No Excuses Left|Finish all tasks in the queue (minimum 3)|For one brief, luminous evening, nothing remained unpaid between you and the night.|70|30|cleanQueue:1
+Micro-Strike|Complete 10 tasks under 15 minutes|Swift as a spark across dry tinder, you ended ten dilemmas before they could grow teeth.|60|25|microTodosDone:10
+Siege Engine|Complete 10 tasks of 45+ minutes|Some walls do not fall to wit; they yield only to slow, unhurried siegecraft.|110|45|siegeTodosDone:10
+Architect of Edits|Edit task details 10 times|To revise the plan is not to betray it—it is to sharpen the blade until it fits the lock.|35|0|todoEdits:10
+Salvage Operation|Complete an overdue task|You waded back into yesterday's wreckage and pulled a functioning relic from the mud.|85|35|overdueSalvaged:1
+Quiet Cleanup|Complete 5 tasks in Tidy or Home|Order inside the sanctuary keeps the madness outside from learning your name.|65|25|tidy:5
+Executor of the Smallest Variable|Complete 250 lifetime tasks|Grand epics collapse on footnotes; you mastered the footnotes until the epic had no choice but to survive.|600|250|todosDone:250|One Who Finishes What Was Written
+First Oath|Complete your first daily habit|A vow spoken once is wind; a vow answered on day one is a spark.|20|10|habitsDone:1
+Full Mandate|Complete all habits in one day|Every seal aligned before midnight, and the coffer opened as if it had been waiting for you.|75|30|fullDays:1
+Three-Day Proof|Reach a 3-day streak|Three mornings in a row—enough for the constellations to suspect you aren't bluffing.|50|20|streak:3
+Week of Iron|Reach a 7-day streak|Seven suns rose and found you already awake, turning coincidence into character.|110|45|streak:7
+Fortnight Vow|Reach a 14-day streak|Two cycles of resolve; your body now remembers the ritual even when your mood forgets.|200|80|streak:14
+Moonlit Devotion|Reach a 30-day streak|A full moon watched you keep faith without applause—and slowly began to mirror your constancy.|400|160|streak:30
+Centurion of Habit|Reach a 100-day streak|At one hundred days, discipline stops being a cage and becomes the architecture of your freedom.|900|400|streak:100
+Two-Minute Truce|Complete a habit missed 3+ times|You made peace with a scarred ritual instead of abandoning it to the graveyard of "later."|60|25|truce:1
+Habit Smith|Create 5 custom daily habits|You forged your own liturgy rather than inheriting someone else's secondhand routine.|40|0|customHabits:5
+Unbroken Chorus|Complete all habits 3 days in a row|Three days in harmony; no voice in your daily choir slipped out of tune.|150|60|fullRun:3
+Seven-Day Bastion|Complete all habits 7 days in a row|A full week without a breach—even chaos hesitated at the gate.|320|130|fullRun:7
+Second Wind|Rebuild a lost streak to 7 days|The fall was recorded, yes—but so was the refusal to stay on the floor.|120|50|habitRebuilds:1
+Difficulty Escalation|Complete a Very Hard or Extremely Hard habit|You chose the steep incline when the flat road was right beside your boots.|90|35|hardHabitsDone:1
+Daily Habit Totals (50)|Complete 50 habit check-ins|Fifty small offerings laid upon the altar of consistency.|120|45|habitsDone:50
+Daily Habit Totals (250)|Complete 250 habit check-ins|Two hundred and fifty quiet proofs that you are stronger than your impulses.|350|140|habitsDone:250
+Anchor of Routine|Complete 500 habit check-ins|When storms tear through the scenario, the spectators hold onto whatever refuses to drift.|750|300|habitsDone:500|Keeper of the Unbroken Scenario
+First Immersion|Finish 1 focus session|For one brief stretch, the room's static faded and only the work had weight.|30|10|focusSessions:1
+Ten Sessions|Finish 10 focus sessions|Ten times you shut the door on distraction and let the craft speak.|90|35|focusSessions:10
+Fifty Sessions|Finish 50 focus sessions|Fifty dives beneath the surface; you no longer panic when the air grows thin.|260|100|focusSessions:50
+Hundred Sessions|Finish 100 focus sessions|A hundred sealed chambers of attention—an archive built in silence.|550|220|focusSessions:100
+Short Fuse|Finish 5 sessions of 15m|Brief, lethal, exact—you struck before restlessness could gather strength.|50|20|focus15:5
+Standard Doctrine|Finish 10 sessions of 25m|The classic measure of endurance, honored until it became second nature.|100|40|focus25:10
+Abyssal Stare|Finish 5 sessions of 45m|Long enough for shadows to form, yet you kept your eyes on the page without blinking.|140|55|focus45:5
+Named Target|Finish 10 labelled focus sessions|An arrow flies truer when the target has a name; you aimed every session with intent.|60|20|focusNamed:10
+No Retreat|Finish a session without pausing|No retreats, no bargaining with the clock—only forward motion until the chime.|55|20|focusNoPause:1
+Pardon Granted|Clear a Penalty Quest by focusing|You paid the System's toll in sweat rather than surrender, and the red seal broke.|120|50|penaltiesCleared:1
+Recidivist's Lesson|Clear a Penalty Quest 3 times|Even the dokkaebis are impressed: you keep tripping the alarms, yet you always survive the sentence.|220|80|penaltiesCleared:3
+Spontaneous Dispatch|Start a timer from the suggestion card|You accepted an unscripted detour and turned a whim into real progress.|35|0|focusFromSuggestion:1
+Ten Hours in the Fog|600 focus minutes|Ten hours spent inside the mist, emerging with clearer hands than when you entered.|240|95|focusMinutes:600
+Fifty Hours in the Fog|3,000 focus minutes|Fifty hours of unbroken solitude—enough to bend a stubborn fate.|700|280|focusMinutes:3000
+Eye of the Storm|3 focus sessions in one day|While the rest of the world spun out of control, you held the still center three times over.|130|50|dayBest:3|Monarch of Unbroken Concentration
+Gate Opener|Open your first Gate|A crack appeared in the horizon, and instead of running, you stepped closer to read its rank.|30|0|gatesOpened:1
+Step Breaker|Complete 5 Gate steps|Five rungs climbed up a monument that looked impossible from the base.|60|25|gateStepsDone:5
+First Clear|Clear 1 Gate|The rift closed behind you, leaving behind proof that huge things can be dismantled piece by piece.|120|50|gatesCleared:1
+Five Gates|Clear 5 Gates|Five trials sealed; your name begins to carry the faint metallic scent of a veteran.|300|120|gatesCleared:5
+Fifteen Gates|Clear 15 Gates|Fifteen horizons conquered—the map of your limits has been redrawn.|700|300|gatesCleared:15
+E-Rank Conquest|Clear an E-Rank Gate|Humble stone, honest trial; every legend starts where the monsters are small enough to learn.|80|30|rankE:1
+D-Rank Conquest|Clear a D-Rank Gate|The air grew heavier, yet your resolve refused to kneel.|130|55|rankD:1
+C-Rank Conquest|Clear a C-Rank Gate|Mid-tier ruin, real teeth—you walked out with your coat intact.|200|85|rankC:1
+B-Rank Conquest|Clear a B-Rank Gate|Few reach the end of a B-rank campaign without leaving part of themselves behind.|280|120|rankB:1
+A-Rank Conquest|Clear an A-Rank Gate|The constellations leaned forward in their seats as you dismantled a sovereign-grade trial.|420|180|rankA:1
+S-Rank Sovereign|Clear an S-Rank Gate|A cataclysm answered in kind; even the System paused to verify the signature of the victor.|800|350|rankS:1
+Deadline Kept|Clear a Gate before its deadline|You closed the rift with time to spare, denying fate its dramatic collapse.|150|60|gatesOnTime:1
+Subjugation Record|Clear a Gate with 6+ steps|A long war of attrition brought to a clean finale—every milestone accounted for.|220|90|gates6PlusSteps:1|Conqueror of Sealed Scenarios
+First Chronicle|Write your first journal entry|A story that is never written down is easily edited by the winners; you claimed your pen.|35|15|journalsCreated:1
+Ten Pages|Write 10 journal entries|Ten leaves of honest testimony—proof that you were truly here.|110|45|journalsCreated:10
+Thirty Pages|Write 30 journal entries|A full month of memory bound against forgetting.|260|105|journalsCreated:30
+Hundred Pages|Write 100 journal entries|A codex of survival; future readers could reconstruct your entire era from these lines.|700|280|journalsCreated:100
+Archivist's Index|Use the journal search bar|You pulled a single thread from a tapestry of yesterdays and found the exact truth you needed.|20|0|searches:1
+Two Months of Ink|Entries in 2 different months|Continuity across seasons—your past self shook hands with your present self.|90|0|months:2
+Six Months of Ink|Entries in 6 different months|Half a year of ink drying in sequence; you have outlasted your own excuses.|240|0|months:6
+Longhand|Write an entry of 500+ characters|You refused to summarize the wound; you stayed long enough to understand it.|80|30|journals500Plus:1
+Annotated Self|Edit a journal entry|Wisdom often arrives after the ink dries; you returned to add the missing gloss.|30|0|journalsEdited:1
+Scripture Habit|Complete a reading habit 7 times|Seven evenings of study and commentary—turning passive text into living armor.|140|55|readingHabitsDone:7
+Memory Pruning|Delete a journal entry|Not every draft deserves eternity; sometimes mercy means striking a page.|15|0|journalsDeleted:1
+Scribe of Epilogues|7-day journal streak|Seven nights in a row, you wrote the ending of the day before sleep could rewrite it.|250|100|journalRun:7|Recorder of the Fourth Wall
+First Ledger|Log 1 money entry|Every empire begins with a single honest number written in the margin.|25|0|moneyEntries:1
+Bookkeeper|Log 25 money entries|Twenty-five entries later, your coins no longer vanish into mystery.|100|40|moneyEntries:25
+Auditor|Log 100 money entries|No leak escapes an eye trained on a hundred ledgers.|280|110|moneyEntries:100
+Multi-Vault|Add a second account|You divided your reserves so one misfortune cannot empty every pocket at once.|40|0|accounts:2
+Clearinghouse|Make your first transfer|Capital moved with purpose—water routed from overflow to thirst.|45|0|transfersDone:1
+In the Black|End a month with income above expenses|A quiet triumph: when the curtain fell, more stayed in the vault than left it.|140|60|surplus:1
+Three Months Solvent|Positive net in 3 months|Three seasons of surplus—the foundation of a sovereign house.|320|130|surplus:3
+Categorized Coin|Expenses in 5+ categories|You learned where your gold actually bleeds instead of blaming luck.|85|0|expCats:5
+First Redemption|Redeem 1 reward|You traded earned merit for tangible warmth—proof that labor has a soul.|30|0|rewardsRedeemed:1
+Patron of Self|Redeem 10 rewards|Ten times you honored your own pact instead of starving your spirit in the name of duty.|150|0|rewardsRedeemed:10
+Golden Hoard|Hold 500 Gold at once|Five hundred glints of disciplined reserve catching the torchlight.|200|0|goldHeld:500
+Treasury Master|Hold 2,000 Gold at once|A vault heavy enough to buy silence from lesser storms.|500|0|goldHeld:2000|Steward of the Star Stream Coins
+First Steps|Save steps once|The body's chronicle begins the moment you record a single honest stride.|20|0|stepsSaves:1
+Goal Breaker|Hit your step goal once|You met the distance the day demanded and refused to stop short.|50|20|goalHit:1
+Adaptive Pace|Let the step goal increase|Your threshold rose because your legs proved the old ceiling was too low.|60|0|goalUp:1
+Ten-Thousand Stride|10,000+ steps in a day|Ten thousand paces of pilgrimage—your boots know the terrain better than the map.|150|60|stepBest:10000
+Weekly Mileage|50,000 steps in 7 days|Fifty thousand steps across seven days; distance itself became your ally.|260|105|stepWeek:50000
+Routine Forged|Save your first workout routine|You drafted a blueprint for strength before asking your muscles to obey.|30|0|routines:1
+Iron Session|Mark a workout done once|Cold iron answered warm resolve, and neither blinked first.|45|15|workoutsDone:1
+Twenty Workouts|20 workout completions|Twenty sessions of deliberate strain—armor hammered directly onto bone.|220|90|workoutsDone:20
+Sixty Workouts|60 workout completions|Sixty trials of form and breath; hesitation has fewer places left to hide.|550|220|workoutsDone:60
+Body & Mind Sync|Workout and focus on the same day|Blade and scroll aligned in a single rotation—rare equilibrium in a fractured world.|95|40|sync:1
+Vitality 25|Raise Vitality to 25|Your pulse steadies faster, and exhaustion takes longer to collect its debt.|120|0|vitality:25
+Vessel of Endurance|Raise Vitality to 50|A vessel forged to outlast marathons, droughts, and long nights alike.|350|0|vitality:50|Incarnation of Relentless Stamina
+Constellation's Whisper|Accept your first Bonus Quest|An unsolicited scenario brushed your sleeve, and you answered before it vanished.|35|15|bonusQuestsAccepted:1
+Quick Courier|Finish a Bonus Quest in time|You delivered the impossible while the fuse was still spitting sparks.|80|35|bonusQuestsFast:1
+Ten Side Scenarios|Complete 10 Bonus Quests|Ten side-stories woven into the main thread until the distinction ceased to matter.|210|85|bonusQuestsDone:10
+E-Rank Ascent|Reach Level 3|The lowest rung is behind you; the System recognizes you as more than stray dust.|50|0|level:3
+C-Rank Ascent|Reach Level 10|Mid-tier authority settles over your aura—people listen a beat longer when you speak.|150|0|level:10
+A-Rank Ascent|Reach Level 30|Few incarnations survive long enough to wear this rank without losing their humanity.|450|0|level:30
+S-Rank Ascent|Reach Level 45|A name whispered across channels—proof that ordinary days can birth apex force.|900|0|level:45
+Balanced Pentad|All 5 stats at 20+|No fatal flaw left unguarded; every pillar of the self stands at equal height.|250|0|statMin:20
+Apex Stat|Any stat at 60+|One attribute pushed past mortal symmetry into unmistakable legend.|400|0|statMax:60
+No Penalty Streak|14 days without a Penalty Quest|Two weeks without a single red verdict—a quiet masterpiece of restraint.|300|120|clean:14
+Relic Collector|Unlock 25 achievements|Twenty-five seals collected in your dossier; the story is starting to remember your face.|200|0|got:25
+Archive of Legends|Unlock 75 achievements|Three-quarters of the catalog claimed—you are no longer reading the scenario; you are archiving it.|600|0|got:75
+The King of No-Sleep / Demon King of Salvation|Unlock all 124 other achievements|Every ledger closed, every rift answered, every epilogue earned—the constellations fall silent as you claim the final line.|2000|1000|got:124|The One Who Survived Every Scenario`.split("\n").map((l,i)=>{const [name,cond,lore,xp,gold,chk,title]=l.split("|"),[key,goal]=chk.split(":");return {id:i+1,name,cond,lore,xp:+xp,gold:+gold,key,goal:+goal,title,sec:SECTIONS[ENDS.findIndex(n=>i<n)]};});
+window.ORV=DATA;
+const rarity=a=>a.xp<30?"Common":a.xp<80?"Uncommon":a.xp<200?"Rare":a.xp<500?"Epic":a.xp<900?"Legendary":"Fable";
+const L=()=>{const l=state.lifetime||(state.lifetime={});l.ids||(l.ids={});l.sets||(l.sets={});l.sig||(l.sig={});return l;};
+const inc=k=>{L()[k]=(L()[k]||0)+1;};
+const put=(k,v)=>{(L().sets[k]||(L().sets[k]={}))[v]=1;},size=k=>Object.keys(L().sets[k]||{}).length;
+const BASE=["General","Work","Study","Personal","Tidy","Movement","Calm","Learning","Kindness","Admin","Fitness","Creativity","Home"],DEF_HABITS=["Review daily task list","30 minutes uninterrupted deep work"];
+function scan(){
+  const l=L(),now=Date.now(),today=getToday();
+  state.todos.forEach(t=>{const id=t.id||t.text,sig=[t.text,t.desc,t.due,t.cat,t.mins,t.level].join("|");
+    if(l.sig[id]&&l.sig[id]!==sig)inc("todoEdits");l.sig[id]=sig;
+    if(!t.done||l.ids[id])return;l.ids[id]=1;inc("todosDone");put("categories",t.cat);
+    if(t.tier==="high")inc("highPriorityTodosDone");if(t.mins<15)inc("microTodosDone");if(t.mins>=45)inc("siegeTodosDone");if(t.mins)inc("timed");
+    if(t.due)inc(+new Date(t.due)>now?"onTime":"overdueSalvaged");if(t.cat==="Tidy"||t.cat==="Home")inc("tidy");});
+  if(state.todos.length>=3&&state.todos.every(t=>t.done))l.cleanQueue=1;
+  state.dailies.forEach(d=>{const id=d.id||d.text,key=id+"|"+today,prev=l.sig["h"+id]||{};
+    if(prev.streak>0&&!d.streak&&!d.done)put("lost",id);
+    if(d.done&&!l.ids[key]){l.ids[key]=1;inc("habitsDone");if(/Hard/.test(levelOf(d)))inc("hardHabitsDone");if((prev.misses||0)>=3)l.truce=1;}
+    if((d.streak||0)>=7&&(l.sets.lost||{})[id]){inc("habitRebuilds");delete l.sets.lost[id];}
+    l.sig["h"+id]={streak:d.streak||0,misses:d.done?0:d.misses||0};l.streak=Math.max(l.streak||0,d.streak||0);
+    if(!DEF_HABITS.includes(d.text))put("habits",id);});
+  if(state.dailies.length&&state.dailies.every(d=>d.done))put("full",today);
+  let run=0,prevDay=0;Object.keys(l.sets.full||{}).sort().forEach(d=>{const t=Date.parse(d);run=Math.round((t-prevDay)/864e5)===1?run+1:1;prevDay=t;l.fullRun=Math.max(l.fullRun||0,run);});
+  const c=cats();
+  l.quests=(l.todosDone||0)+(l.habitsDone||0)+((state.gates||[]).some(g=>g.steps.length&&g.steps.every(s=>s.done))?1:0);
+  l.renamed=$("playerName").textContent.trim()!=="Solo Player"?1:l.renamed||0;
+  l.subTabs=size("tabs");l.categories=size("categories");l.fullDays=size("full");l.customHabits=Math.max(l.customHabits||0,size("habits"));
+  if(Object.keys(c).some(k=>!BASE.includes(k)))l.customCats=1;if(Object.values(c).some(v=>[].concat(v).length>1))l.multiCats=1;
+  scanMore(l,put,size);
 }
-$("achList").onclick=e=>{const b=e.target.closest("[data-claim]");if(!b)return;const a=DEF.find(x=>x.id===b.dataset.claim),c=state.claimed||(state.claimed={});if(!a||c[a.id])return;c[a.id]=1;state.gold+=a.gold;saveState();render();window.sfx&&sfx("done");};
-function update(){
-  const v=values(),got=state.unlocked||(state.unlocked={}),fresh=DEF.filter(a=>!got[a.id]&&(v[a.key]||0)>=a.goal);
-  if(fresh.length){fresh.forEach(a=>got[a.id]=getToday());popup("Achievement unlocked",fresh.length>3?`${fresh.length} achievements are ready to claim.`:fresh.map(a=>a.title+": "+a.desc).join("\n"));}
-  saveState();if(document.body.dataset.sub==="ach")draw(v);
+let busy=false,timer=0;const queue=[];
+window.checkAchievements=function(){
+  if(busy)return;busy=true;
+  try{scan();const got=state.achievementsUnlocked||(state.achievementsUnlocked={});
+    DATA.forEach(a=>{if(got[a.id]||(a.key==="got"?Object.keys(got).length:L()[a.key]||0)<a.goal)return;got[a.id]=Date.now();if(a.title){(state.unlockedTitles||(state.unlockedTitles=[])).push(a.title);}grantRewards(a.xp,a.gold);queue.push(a);});
+    saveState();}finally{busy=false;}
+  draw();next();
+};
+const later=()=>{if(busy)return;clearTimeout(timer);timer=setTimeout(checkAchievements,250);};
+function next(){
+  const d=$("orvDlg");if(d.open||!queue.length)return;
+  if(document.querySelector("dialog[open]")){setTimeout(next,1200);return;}
+  const a=queue.shift();
+  $("orvBody").innerHTML=`<p class="orvTag">[Sub-scenario Achievement Confirmed]</p><h3>${esc(a.name)}</h3><span class="pill">${rarity(a)}</span><p style="margin:10px 0">The incarnation has satisfied the condition: ${esc(a.cond)}.</p><p><i>${esc(a.lore)}</i></p><p style="margin-top:10px;color:#f5d061">+${a.xp} XP${a.gold?`, +${a.gold} Gold`:""}</p>${a.title?`<p class="orvTag">[System Message] A new Title has been granted: ${esc(a.title)}</p>`:""}`;
+  d.showModal();window.sfx&&sfx("popup");
 }
-const base=render;render=function(){base();update();};render();
+$("orvOk").onclick=()=>$("orvDlg").close();$("orvDlg").addEventListener("close",()=>setTimeout(next,350));
+const box=document.createElement("div");box.id="orvBox";box.innerHTML='<h3 id="orvHead"></h3><select id="orvCat" class="sys-select" aria-label="Category"></select><div id="orvList" style="max-height:50vh;overflow-y:auto"></div>';$("tab-ach").prepend(box);
+["All",...SECTIONS].forEach(s=>$("orvCat").add(new Option(s,s)));$("orvCat").onchange=draw;
+const eq=document.createElement("div");eq.id="equipped";$("rankText").after(eq);
+function draw(){
+  const got=state.achievementsUnlocked||{},f=$("orvCat").value;eq.textContent=state.equippedTitle||"";
+  if(!$("tab-ach").offsetParent)return;
+  $("orvHead").textContent=`// TITLES & ACHIEVEMENTS ${Object.keys(got).length} / 125`;
+  $("orvList").innerHTML=DATA.filter(a=>f==="All"||a.sec===f).map(a=>`<div class="orv${got[a.id]?" got":""}"><span class="pill">${rarity(a)}</span> <b>${got[a.id]?"★ ":""}${esc(a.name)}</b><br><small>${esc(a.cond)}</small><br><small><i>${esc(a.lore)}</i></small><br><small>+${a.xp} XP${a.gold?`, +${a.gold} Gold`:""}${got[a.id]?" · "+new Date(got[a.id]).toLocaleDateString():""}</small>${a.title&&got[a.id]?`<br><button type="button" class="btn-ghost" data-t="${esc(a.title)}">${state.equippedTitle===a.title?"Equipped":"Equip"}: ${esc(a.title)}</button>`:""}</div>`).join("");
+}
+$("orvList").onclick=e=>{const b=e.target.closest("[data-t]");if(!b)return;state.equippedTitle=state.equippedTitle===b.dataset.t?"":b.dataset.t;saveState();draw();};
+addEventListener("click",e=>{
+  const t=e.target,hit=s=>t.closest(s),b=hit("button");
+  [["#bang","notifOpens"],["#soundBtn","soundToggles"],["#expBtn","exportsCount"],[".info","infoInspects"],["#suggestBtn","suggestionClicks"],["[data-m]","monthSwitches"]].forEach(([s,k])=>{if(hit(s))inc(k);});
+  if(b){const x=b.textContent.trim();if(x==="Remind me")inc("calendarExports");if(x==="Export Backup")inc("exportsCount");if(x==="Clear Completed"&&state.todos.some(y=>y.done)){scan();inc("clearCompletedClicks");}}
+  if(hit('[data-k="ach"]'))setTimeout(draw,50);later();
+},true);
+let px=null;addEventListener("pointerdown",e=>px=document.querySelector(".nav-tabs.open")?[e.clientX,e.clientY]:null,true);
+addEventListener("pointerup",e=>{if(px&&Math.hypot(e.clientX-px[0],e.clientY-px[1])>30){inc("ballSpins");later();}px=null;},true);
+new MutationObserver(()=>{const on=document.querySelector("#qNav .on");if(on){put("tabs",on.textContent);later();}}).observe($("qNav"),{subtree:true,attributes:true});
+["fixDlg","warnDlg"].forEach(id=>{const d=$(id),mark=()=>{if(d.open){inc("penaltyModalOpens");later();}};new MutationObserver(mark).observe(d,{attributes:true,attributeFilter:["open"]});mark();});
+const save=saveState;saveState=function(){save.apply(this,arguments);later();};
+checkAchievements();
+})();
+</script>
+<style>
+#oLog{max-height:45vh;overflow-y:auto;display:flex;flex-direction:column;gap:8px;margin:10px 0}
+.oMsg{border:1px solid #38bdf855;border-radius:10px;padding:10px;white-space:pre-wrap;overflow-wrap:anywhere}
+.oMsg.me{align-self:flex-end;background:#0d3b55}
+.oMsg button{display:block;margin-top:8px;min-height:38px}
+#oChips{display:flex;flex-wrap:wrap;gap:6px}
+#tab-oracle input,#tab-oracle select{width:100%;box-sizing:border-box;margin-bottom:8px}
+#oAsk{display:flex;gap:8px}#oAsk input{margin:0}
+</style>
+<script>
+(()=>{
+const STATS=["Focus","Discipline","Intellect","Execution","Vitality"];
+const stat=n=>(state.stats||{})[n]||0,weakest=()=>[...STATS].sort((a,b)=>stat(a)-stat(b))[0];
+function candidates(budget){
+  const now=Date.now(),weak=weakest(),out=[],gap=Math.max(...STATS.map(stat))-stat(weak);
+  const add=(title,mins,score,why,stats,kind)=>{
+    if([].concat(stats).includes(weak)&&gap>0){score+=20;why.push(`${weak} trails your best stat by ${gap}`);}
+    if(budget){if(mins<=budget)score+=15;else score-=30;}
+    out.push({title,mins,score,why:why.join("; ")||"An open quest awaits",kind});};
+  if(state.penalty)add("Penalty quest: one focus session",budget&&budget<25?15:25,100,["the red seal breaks only today"],"Focus","penalty");
+  state.todos.filter(t=>!t.done).forEach(t=>{const why=[];let s={high:8,med:4}[t.tier]||0;
+    if(t.due){const left=new Date(t.due)-now;if(left<0){s+=80;why.push("overdue");}else if(left<864e5){s+=60;why.push("due within 24 hours");}}
+    add(t.text,t.mins||25,s,why,cats()[t.cat]||"Execution","todo");});
+  state.dailies.filter(d=>!d.done).forEach(d=>add(d.text,15,10+(d.streak>=3?35:0),d.streak>=3?[`protects a ${d.streak}-day streak`]:[],"Discipline","habit"));
+  state.gates.forEach(g=>{const step=g.steps.find(x=>!x.done);if(!step)return;const why=[`next step of ${g.name}`];let s=12;
+    if(g.due){const left=new Date(g.due)-now;if(left<864e5){s+=left<0?80:60;why.push(left<0?"gate overdue":"gate due soon");}}
+    add(step.text,15,s,why,"Execution","gate");});
+  return out.sort((a,b)=>b.score-a.score).slice(0,3);
+}
+function recommend(budget){
+  const list=candidates(budget);
+  if(!list.length)return {text:"[System] No open quests. The scenario is clear."};
+  return {text:`[System] Recommended${budget?` for ${budget} minutes`:""}:\n\n`+list.map((c,i)=>`${i+1}. ${c.title} (${c.mins}m)\n${c.why}.`).join("\n\n"),
+    cards:list.flatMap((c,i)=>[{a:"focus",t:c.title,m:c.mins,label:`Start Focus: ${i+1}`},{a:"open",kind:c.kind,label:`Open: ${i+1}`}])};
+}
+function answer(q){
+  const s=q.toLowerCase(),m=s.match(/(\d+)\s*(m\b|min)/);
+  if(/achiev|unlock|closest|title/.test(s)){
+    const got=state.achievementsUnlocked||{},l=state.lifetime||{};
+    const near=(window.ORV||[]).filter(a=>!got[a.id]&&a.key!=="got").map(a=>({...a,v:l[a.key]||0})).sort((a,b)=>b.v/b.goal-a.v/a.goal||(a.goal-a.v)-(b.goal-b.v)).slice(0,3);
+    return {text:near.length?"[System] Nearest seals:\n\n"+near.map(a=>`${a.name}: ${a.cond}. ${Math.max(0,a.goal-a.v)} remaining.`).join("\n"):"[System] No countable seals remain.",cards:[{a:"ach",label:"View Achievements"}]};}
+  if(/spen[dt]|sav(e|ing)|money|income|expense|balance/.test(s)){
+    const month=getToday().slice(0,7),mine=(state.money||[]).filter(x=>(x.date||"").startsWith(month)),sum=t=>mine.filter(x=>x.type===t).reduce((n,x)=>n+x.amt,0);
+    const acc=state.accounts||["Cash"],bal=a=>(state.money||[]).reduce((n,x)=>n+(x.type==="transfer"?(x.to===a?x.amt:0)-(x.from===a?x.amt:0):(acc.includes(x.acct)?x.acct:acc[0])!==a?0:x.type==="in"?x.amt:-x.amt),0);
+    return {text:`[Ledger] This month: income ${sum("in").toFixed(2)}, expenses ${sum("out").toFixed(2)}, net ${(sum("in")-sum("out")).toFixed(2)}.\n`+acc.map(a=>`${a}: ${bal(a).toFixed(2)}`).join("\n")};}
+  if(/weak|stat|level/.test(s)){const w=weakest(),lv=getLevelStats(state.totalXp),top=state.todos.filter(t=>!t.done).sort((a,b)=>rewardOf(b).xp-rewardOf(a).xp).slice(0,3);
+    return {text:`[Status] Weakest stat: ${w} (${stat(w)}).\n${STATS.map(n=>`${n} ${stat(n)}`).join(" · ")}\n${lv.reqXp-lv.currXp} XP to level ${lv.lvl+1}.`+(top.length?"\nRichest open quests:\n"+top.map(t=>`${t.text}: +${rewardOf(t).xp} XP`).join("\n"):"")};}
+  if(/status|report|streak|habit|gate|penalt|how am/.test(s)){const lv=getLevelStats(state.totalXp);
+    return {text:`[Status] Level ${lv.lvl}, ${rankOf(lv.lvl)}-Rank, ${state.gold} gold.\nPenalty: ${state.penalty?"ACTIVE":"none"}.\nOpen tasks: ${state.todos.filter(t=>!t.done).length}.\n`+state.dailies.map(d=>`${d.text}: ${d.streak||0}-day streak, ${d.done?"done":(d.streak>=3?"AT RISK":"pending")}`).join("\n")+state.gates.map(g=>`\nGate ${g.name}: ${g.steps.filter(x=>x.done).length}/${g.steps.length}`).join("")+`\nWorkouts done: ${(state.routines||[]).reduce((n,r)=>n+(r.count||0),0)}. Steps today: ${(state.steps||{})[getToday()]||0}.`};}
+  if(m||/what|next|now|quick|should/.test(s))return recommend(m?+m[1]:/quick/.test(s)?15:0);
+  return {text:"[System] I can read: what next, weakest stat, status report, money this month, closest achievements."};
+}
+const cfg=()=>state.oracle||(state.oracle={mode:"off",url:"http://localhost:11434/v1/chat/completions",model:"llama3.2"});
+async function llm(q){
+  const lv=getLevelStats(state.totalXp),data={level:lv.lvl,stats:state.stats,penalty:!!state.penalty,categories:Object.keys(cats()),suggested:candidates(0).map(c=>({title:c.title,why:c.why})),todos:state.todos.filter(t=>!t.done).slice(0,10).map(t=>({title:t.text,due:t.due,priority:t.tier}))};
+  if(/money|spen|sav|income|expense|balance/i.test(q))data.money=answer("money").text;
+  const c=new AbortController(),timer=setTimeout(()=>c.abort(),20000);
+  try{
+    const r=await fetch(cfg().url,{method:"POST",signal:c.signal,headers:{"Content-Type":"application/json"},body:JSON.stringify({model:cfg().model,stream:false,messages:[{role:"system",content:'You are a terse game System. Reply ONLY with JSON: {"reply":string,"quest":null or {"title":string,"category":string,"minutes":number,"priority":"low"|"med"|"high","reason":string}}'},{role:"user",content:JSON.stringify(data)+"\nQuestion: "+q}]})});
+    if(!r.ok)throw Error("status "+r.status);
+    const j=JSON.parse((await r.json()).choices[0].message.content.replace(/^\s*```(json)?|```\s*$/g,""));
+    if(typeof j.reply!=="string")throw Error("bad reply");
+    const x=j.quest,ok=x&&typeof x.title==="string"&&x.title.trim()&&typeof x.category==="string"&&x.minutes>0&&x.minutes<=480&&["low","med","high"].includes(x.priority)&&typeof x.reason==="string";
+    return {text:j.reply.slice(0,2000)+(ok?`\n\nQuest: ${x.title.slice(0,120)} (${x.minutes}m)\n${x.reason.slice(0,200)}`:""),cards:ok?[{a:"add",t:x.title.slice(0,120),c:x.category,m:Math.round(x.minutes),p:x.priority,label:"+ Add to Quests"}]:[]};
+  }finally{clearTimeout(timer);}
+}
+const panel=$("tab-oracle");
+panel.innerHTML=`<div class="panel-title">System Oracle</div><div id="oChips"></div><div id="oLog" aria-live="polite"></div><form id="oAsk"><input class="sys-input" maxlength="300" placeholder="Ask the System" aria-label="Question"><button class="btn-primary">Ask</button></form><button type="button" class="btn-ghost" id="oClear" style="margin-top:8px">Clear</button>
+<details style="margin-top:12px"><summary>Oracle settings</summary><select id="oMode" class="sys-select" aria-label="Engine"><option value="off">Off — Built-in Heuristic Oracle</option><option value="server">Local Server Endpoint</option></select><input id="oUrl" class="sys-input" aria-label="Endpoint URL"><input id="oModel" class="sys-input" aria-label="Model name"><button type="button" class="btn-ghost" id="oTest">Test connection</button><p id="oMsg"></p></details>`;
+const hist=()=>state.oracleHistory||(state.oracleHistory=[]);
+function draw(){const log=$("oLog");log.innerHTML=hist().map((h,i)=>`<div class="oMsg${h.me?" me":""}">${esc(h.text)}${(h.cards||[]).map((c,n)=>`<button type="button" class="btn-ghost" data-i="${i}" data-n="${n}">${esc(c.label)}</button>`).join("")}</div>`).join("");log.scrollTop=log.scrollHeight;}
+const push=x=>{hist().push(x);state.oracleHistory=hist().slice(-30);saveState();draw();};
+async function ask(q){
+  push({me:1,text:q});
+  if(cfg().mode==="server"){try{push(await llm(q));return;}catch(e){const a=answer(q);a.text="[Local AI unreachable. Built-in Oracle answering.]\n"+a.text;push(a);return;}}
+  push(answer(q));
+}
+[["What next?","what next"],["15m quick win","quick win in 15 min"],["Weakest stat","weakest stat"],["Closest achievements","closest achievements"],["Status report","status report"]].forEach(([label,q])=>{const b=document.createElement("button");b.type="button";b.className="btn-ghost";b.textContent=label;b.onclick=()=>ask(q);$("oChips").appendChild(b);});
+$("oAsk").addEventListener("submit",e=>{e.preventDefault();e.stopPropagation();const i=e.target.querySelector("input"),q=i.value.trim();if(q){i.value="";ask(q);}});
+$("oClear").onclick=()=>{state.oracleHistory=[];saveState();draw();};
+$("oMode").value=cfg().mode;$("oUrl").value=cfg().url;$("oModel").value=cfg().model;
+["oMode","oUrl","oModel"].forEach(id=>$(id).onchange=()=>{Object.assign(cfg(),{mode:$("oMode").value,url:$("oUrl").value.trim(),model:$("oModel").value.trim()});saveState();});
+$("oTest").onclick=async()=>{$("oMsg").textContent="Testing…";try{await llm("Say ready.");$("oMsg").textContent="Connected.";}catch(e){$("oMsg").textContent="Failed: "+e.message;}};
+$("oLog").onclick=e=>{
+  const b=e.target.closest("[data-i]");if(!b)return;const c=hist()[b.dataset.i].cards[b.dataset.n],go=t=>document.querySelector(`[data-tab="${t}"]`).click();
+  if(c.a==="focus"){if($("timerStartBtn").textContent.trim()==="PAUSE"){alert("A focus session is already running.");return;}go("focus");focusMinutes=c.m;secondsLeft=c.m*60;updateTimerUI();$("focusTaskLabel").value=c.t;$("timerStartBtn").click();}
+  else if(c.a==="open"){if(c.kind==="penalty")$("fixDlg").showModal();else{go("todos");const n={todo:0,habit:1,gate:2}[c.kind];setTimeout(()=>document.querySelectorAll("#qNav button")[n].click(),150);}}
+  else if(c.a==="ach"){$("dock").querySelector('[data-k="user"]').click();$("subNav").querySelector('[data-k="ach"]').click();}
+  else if(c.a==="add"&&!c.added){c.added=1;c.label="Added";state.todos.unshift({id:"o"+Date.now(),text:c.t,cat:cats()[c.c]?c.c:"General",tier:c.p,mins:c.m,done:false,due:""});saveState();render();draw();}
+};
+draw();
 })();
 </script>
 </body>
