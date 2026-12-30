@@ -1398,7 +1398,7 @@ body{padding-bottom:110px}
 const nav=document.querySelector(".nav-tabs"),ball=document.createElement("button");
 ball.type="button";ball.id="ball";ball.setAttribute("aria-label","Menu");
 const scrim=document.createElement("div"),ticks=document.createElement("b");scrim.id="scrim";ticks.id="ticks";
-const tabs=[...nav.querySelectorAll(".tab-btn")];
+const tabs=[...nav.querySelectorAll(".tab-btn")].filter(t=>{const keep=["todos","journal","focus","shop"].includes(t.dataset.tab);if(!keep)t.style.display="none";return keep;});
 const IC={journal:"M6 3h13v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM4 18h15M8 8h7M8 12h7",today:"M4 5h16v16H4zM4 10h16M8 3v4M16 3v4",todos:"M4 4h16v16H4zM8 12l3 3 5-6",dailies:"M20 12a8 8 0 1 1-3-6M20 4v5h-5",focus:"M12 3a9 9 0 1 0 .1 0M12 8a4 4 0 1 0 .1 0M12 12h.1",shop:"M4 10h16v11H4zM3 7h18v3H3zM12 7v14M12 7C7 7 7 2 12 7c5-5 5 0 0 0",gates:"M5 21V9a7 7 0 0 1 14 0v12M3 21h18M12 21v-9",stats:"M4 20h17M7 20v-7M12 20V5M17 20v-10",money:"M3 7h18v13H3zM3 7l13-4v4M16 13h5",fit:"M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"};
 tabs.forEach((t,i)=>{const ic=document.createElement("i"),sp=document.createElement("span"),k=tabs.length-1-i;sp.textContent=t.textContent;ic.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[t.dataset.tab]}"/></svg>`;t.replaceChildren(ic,sp);});
 nav.prepend(ticks);document.body.append(scrim,nav,ball);
@@ -1940,6 +1940,31 @@ const ro=new ResizeObserver(()=>{if(cur<0)move();else fit();});ro.observe(track.
 document.querySelector('[data-tab="todos"]').addEventListener("click",()=>requestAnimationFrame(()=>{move();if(cur>=0){replay(pages[cur]);fit();}}));
 })();
 </script>
+<style>
+#gateList .check-box.ticked{background:#10b981;border-color:#34d399;color:#fff;font-weight:700;display:grid;place-content:center}
+#gateList .ticked+.item-title{text-decoration:line-through;opacity:.6}
+#gateList li{display:flex;flex-direction:column;align-items:stretch;gap:6px}
+#gateList li>small{margin:0!important}
+#gateList .gateBtns{display:flex;flex-wrap:wrap;gap:8px}
+</style>
+<script>
+(()=>{
+const base=render;render=function(){
+  base();
+  [...$("gateList").children].forEach(li=>{
+    if(li.classList.contains("empty-state"))return;
+    li.querySelectorAll(".check-box").forEach(c=>c.classList.toggle("ticked",c.textContent.includes("✓")));
+    const head=li.querySelector(".xp-row");if(!head||li.querySelector(".gateBtns"))return;
+    const row=document.createElement("div");row.className="gateBtns";
+    li.querySelectorAll(".btn-ghost").forEach(b=>row.appendChild(b));
+    const info=[...li.querySelectorAll(":scope>small")].reverse();
+    li.prepend(head);head.after(...info);(info.at(-1)||head).after(row);
+    const q=li.querySelector(":scope>.info");if(q)li.prepend(q);
+  });
+};
+render();
+})();
+</script>
 <script>
 (()=>{
 const box=document.createElement("section"); box.className="sys-frame";
@@ -1950,6 +1975,60 @@ box.querySelector("#expBtn").onclick=()=>{const a=document.createElement("a");a.
 box.querySelector("#impBtn").onclick=()=>f.click();
 f.onchange=async()=>{try{const d=JSON.parse(await f.files[0].text());if(!Array.isArray(d.todos)||!Array.isArray(d.dailies))throw 0;if(confirm("Replace everything on this device with this backup?")){localStorage.setItem(STORAGE_KEY,JSON.stringify(d));location.reload();}}catch{alert("That file isn't a backup from this app.");}f.value="";};
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
+})();
+</script>
+<style>
+body{padding:58px 0 calc(160px + env(safe-area-inset-bottom))!important;font-variant-numeric:tabular-nums}
+.app-shell>*:not(dialog){display:none!important}
+body[data-page=home] .sys-status,body[data-page=home] .sys-suggest,body[data-page=home] #tab-today,body[data-page=home] #tab-todos,body[data-page=home] #offerCard.has,
+body[data-page=menu] .tab-panel.active,body[data-page=user] #subNav,body[data-page=user][data-sub=stats] .sys-status,body[data-page=user][data-sub=stats] #tab-stats,body[data-page=user][data-sub=fitness] #tab-fit,body[data-page=user][data-sub=wallet] #tab-money,
+body[data-page=settings] #setCard,body[data-page=settings] .sys-backup{display:block!important}
+#dock{position:fixed;left:0;right:0;bottom:0;z-index:19;display:grid;grid-template-columns:repeat(3,1fr);height:64px;padding-bottom:env(safe-area-inset-bottom);background:#071126;border-top:1px solid #00f0ff55}
+#dock button,#subNav button{background:none;border:0;border-top:2px solid transparent;color:#7f93ad;font-size:14px;min-height:44px}
+#dock button.on,#subNav button.on{color:#00f0ff;border-color:#00f0ff;background:#00f0ff14}
+#subNav{grid-template-columns:repeat(3,1fr);border:1px solid #38bdf855;border-radius:8px}
+body[data-page=user] #subNav{display:grid!important}
+#bang{left:auto!important;right:18px;top:10px;bottom:auto!important;width:36px!important;height:36px!important;font-size:20px}
+#gift{display:none!important}
+#ball{bottom:calc(80px + env(safe-area-inset-bottom))!important;border-color:#00f0ff!important;box-shadow:0 0 18px #00f0ff88!important}
+.nav-tabs{bottom:calc(110px + env(safe-area-inset-bottom))!important}
+.nav-tabs .tab-btn i,.plus{border-color:#00f0ff!important;box-shadow:none}
+.plus,.nav-tabs .tab-btn.active i{background:#0b3a55!important}
+#scrim{background:#030712f2!important}
+#offerCard h3,#setCard h3{color:#00f0ff;margin:0 0 8px}
+#offerCard p{margin:0 0 10px}
+</style>
+<script>
+(()=>{
+const shell=document.querySelector(".app-shell"),el=(tag,id,html)=>{const e=document.createElement(tag);e.id=id;e.className="sys-frame";e.innerHTML=html;return e;};
+const status=$("rankText").closest(".sys-frame");status.classList.add("sys-status");
+$("suggestBtn").closest(".sys-frame").classList.add("sys-suggest");
+$("expBtn").closest("section").classList.add("sys-backup");
+const offer=el("section","offerCard",""),set=el("section","setCard",'<h3>// PLAYER & SYSTEM</h3><p id="setName"></p><button type="button" class="btn-primary" id="setRename">Change name</button> <button type="button" class="btn-ghost" id="setSound"></button>');
+const sub=document.createElement("div");sub.id="subNav";
+status.after(offer,sub);shell.append(set);
+const dock=document.createElement("nav");dock.id="dock";document.body.appendChild(dock);
+const make=(box,items,pick)=>items.forEach(([key,label])=>{const b=document.createElement("button");b.type="button";b.dataset.k=key;b.textContent=label;b.onclick=()=>pick(key);box.appendChild(b);});
+const mark=(box,k)=>box.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.k===k));
+function page(p){document.body.dataset.page=p;mark(dock,p);if(p==="home")document.querySelector('[data-tab="todos"]').click();scrollTo(0,0);}
+function subPage(k){document.body.dataset.sub=k;mark(sub,k);}
+make(dock,[["user","User"],["home","Home"],["settings","Settings"]],page);
+make(sub,[["stats","Stats"],["fitness","Fitness"],["wallet","Wallet"]],subPage);
+document.querySelectorAll(".nav-tabs .tab-btn").forEach(b=>b.addEventListener("click",()=>{const home=b.dataset.tab==="todos";document.body.dataset.page=home?"home":"menu";mark(dock,home?"home":"");}));
+$("setRename").onclick=()=>{$("playerName").click();setTimeout(render);};
+$("setSound").onclick=()=>$("soundBtn").click();
+let shown;
+function draw(){
+  $("setName").textContent=$("playerName").textContent;$("setSound").textContent=state.sound?"Sound: on":"Sound: off";
+  const o=state.offer;offer.classList.toggle("has",!!o);
+  if(o===shown)return;shown=o;if(!o){offer.innerHTML="";return;}
+  offer.innerHTML=`<h3>// BONUS QUEST</h3><p>${esc(o.text)}<br><span style="color:#fbbf24">Reward: +${o.reward.xp} XP, +${o.reward.gold} GOLD</span></p><button type="button" class="btn-primary">Accept</button> <button type="button" class="btn-ghost">Decline</button> <button type="button" class="btn-ghost">Details</button>`;
+  const [yes,no,more]=offer.querySelectorAll("button"),run=id=>{$("gift").click();if(id){const b=$(id);if(b)b.click();}render();};
+  yes.onclick=()=>run("gYes");no.onclick=()=>run("gNo");more.onclick=()=>run();
+}
+const base=render;render=function(){base();draw();};
+setInterval(draw,5000);
+subPage("stats");page("home");render();
 })();
 </script>
 </body>
