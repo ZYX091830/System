@@ -523,6 +523,22 @@
   .bars{display:flex;align-items:flex-end;gap:3px;height:80px;margin:10px 0}
   .bars i{flex:1;background:var(--cyan-mid);min-height:2px}
   h3{font-size:.85rem;margin:14px 0 6px;color:var(--cyan-bright)}
+
+#setCard .sub-sticky-head{
+  position:sticky;top:64px;z-index:5;
+  display:flex;align-items:center;gap:10px;
+  padding:8px 0 10px;margin-bottom:10px;
+  background:rgba(6,16,30,0.92);
+  border-bottom:1px solid rgba(56,189,248,0.22);
+}
+#setCard .set-back{
+  display:inline-flex!important;align-items:center;justify-content:center;gap:4px;
+  min-height:36px!important;padding:6px 12px!important;border-radius:8px!important;
+  font-weight:700!important;font-size:13px!important;
+  border:1.5px solid rgba(0,240,255,0.55)!important;color:#e0f2fe!important;
+  background:rgba(0,240,255,0.1)!important;cursor:pointer;
+}
+
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#030712">
@@ -3580,6 +3596,974 @@ window.addEventListener("focus",catchUpOnResume);
 
 // Ensure initial HUD sync on load
 syncHudAndLevel();
+})();
+</script>
+
+
+<!-- ================= ORV STAR STREAM + RECURRING SCHEDULES ================= -->
+<style>
+/* Home Star Stream + Probability mini-HUD */
+#orvHomeBar{
+  margin-top:12px;padding:9px 11px;border-radius:10px;
+  background:rgba(4,14,28,0.78);border:1px solid rgba(0,240,255,0.24);
+  display:flex;flex-direction:column;gap:7px;font-size:12px;
+}
+#orvHomeBar .orv-row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+#orvHomeBar .orv-pill{
+  display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:999px;
+  background:rgba(0,240,255,0.08);border:1px solid rgba(0,240,255,0.28);color:#bae6fd;font-weight:600;
+}
+#orvHomeBar .orv-pill.gold{background:rgba(245,208,97,0.1);border-color:rgba(245,208,97,0.45);color:#f5d061}
+#orvHomeBar .orv-pill.sponsor{background:rgba(167,139,250,0.12);border-color:rgba(167,139,250,0.42);color:#ddd6fe}
+.prob-wrap{display:flex;flex-direction:column;gap:3px}
+.prob-head{display:flex;justify-content:space-between;font-size:11px;color:#94a3b8;letter-spacing:.04em;text-transform:uppercase}
+.prob-track{height:6px;border-radius:999px;background:rgba(148,163,184,0.16);overflow:hidden}
+.prob-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#00f0ff,#38bdf8);transition:width .3s ease,background .3s ease}
+.prob-wrap.strained .prob-head{color:#fbbf24}
+.prob-wrap.strained .prob-fill{background:linear-gradient(90deg,#f59e0b,#f43f5e);animation:probPulse 1.4s ease-in-out infinite}
+@keyframes probPulse{0%,100%{opacity:1}50%{opacity:.55}}
+#fableEquipped{font-size:11.5px;color:#f5d061;opacity:.92;margin-top:2px;letter-spacing:.03em}
+
+/* Star Stream Hub button in Stats & dedicated tab */
+.orv-nav-btn{
+  width:100%;display:flex;justify-content:space-between;align-items:center;
+  padding:12px 14px;margin:0 0 10px;border-radius:10px;cursor:pointer;
+  background:linear-gradient(135deg,rgba(14,22,42,0.95),rgba(30,18,52,0.92));
+  border:1.5px solid rgba(167,139,250,0.65);color:#ede9fe;
+  font-weight:700;font-size:15px;box-shadow:0 0 14px rgba(139,92,246,0.22);
+}
+.orv-nav-btn b{color:#f5d061;font-size:14px}
+body[data-page=user][data-sub=orv] #tab-orv{display:block!important}
+#tab-orv{display:none}
+#tab-orv{overflow-x:hidden;box-sizing:border-box;max-width:100%}
+#tab-orv .sub-sticky-head{flex-wrap:wrap;gap:6px}
+#tab-orv input,#tab-orv select{width:100%;max-width:100%;box-sizing:border-box;min-width:0}
+.orv-subtabs{
+  display:flex;flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;
+  gap:6px;margin:8px 0 12px;padding:2px 2px 6px;scrollbar-width:none;
+}
+.orv-subtabs::-webkit-scrollbar{display:none}
+.orv-subtabs button{
+  flex:0 0 auto;white-space:nowrap;padding:8px 13px;font-size:12.5px;font-weight:700;
+  border-radius:999px;cursor:pointer;min-height:36px;
+  background:rgba(8,18,34,0.9);border:1px solid rgba(56,189,248,0.3);color:#94a3b8;
+}
+.orv-subtabs button.on{
+  background:rgba(0,240,255,0.14);border-color:#00f0ff;color:#e0f2fe;
+  box-shadow:0 0 10px rgba(0,240,255,0.24);
+}
+.orv-card{
+  padding:12px;border-radius:10px;margin-bottom:10px;
+  background:rgba(6,16,30,0.92);border:1px solid rgba(56,189,248,0.28);
+}
+.orv-card.gold{border-color:rgba(245,208,97,0.55);background:rgba(24,18,6,0.86)}
+.orv-card.locked{opacity:.68;border-style:dashed}
+.orv-card{box-sizing:border-box;max-width:100%;overflow-wrap:anywhere}
+.orv-card h4{margin:0 0 4px;font-size:14.5px;color:#e0f2fe;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 8px}
+.orv-card h4 span{font-size:11px;letter-spacing:.06em;opacity:.92;white-space:nowrap}
+.orv-card.gold h4{color:#f5d061}
+.orv-card p{margin:0 0 6px;font-size:12.5px;color:#cbd5e1;line-height:1.4}
+.orv-card .orv-meta{font-size:11.5px;color:#7dd3fc;margin-bottom:8px}
+.orv-card .orv-lore{font-size:11.5px;font-style:italic;color:#94a3b8;border-left:2px solid rgba(245,208,97,0.45);padding-left:8px;margin-top:6px}
+.orv-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.orv-form{display:flex;flex-direction:column;gap:7px;margin-bottom:12px;padding:10px;border-radius:10px;background:rgba(5,14,28,0.85);border:1px solid rgba(0,240,255,0.22)}
+.orv-form-row{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+@media (max-width:420px){.orv-form-row{grid-template-columns:1fr}}
+
+/* Recurring Schedule UI */
+.sched-box{
+  width:100%;margin-top:6px;padding:8px 10px;border-radius:8px;
+  background:rgba(4,14,28,0.75);border:1px solid rgba(56,189,248,0.24);
+  display:flex;flex-direction:column;gap:6px;font-size:12px;
+}
+.sched-days{display:flex;flex-wrap:wrap;gap:4px}
+.sched-days button{
+  padding:4px 8px;border-radius:6px;font-size:11.5px;font-weight:700;cursor:pointer;
+  background:rgba(15,23,42,0.9);border:1px solid rgba(148,163,184,0.35);color:#94a3b8;
+}
+.sched-days button.on{background:rgba(0,240,255,0.18);border-color:#00f0ff;color:#e0f2fe}
+.sched-pill{
+  display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:999px;
+  font-size:10.5px;font-weight:700;margin-left:6px;vertical-align:middle;
+  background:rgba(0,240,255,0.12);border:1px solid rgba(0,240,255,0.38);color:#7dd3fc;
+}
+.sched-pill.off{background:rgba(100,116,139,0.14);border-color:rgba(148,163,184,0.3);color:#94a3b8}
+.sched-pill.done{background:rgba(16,185,129,0.15);border-color:rgba(16,185,129,0.45);color:#6ee7b7}
+.sched-edit-btn{
+  padding:2px 7px!important;min-height:26px!important;font-size:11px!important;
+  border-radius:6px!important;margin-left:4px;
+}
+#schedDlg{
+  margin:auto;width:min(92vw,390px);padding:16px;border-radius:14px;
+  background:rgba(8,18,30,0.97);color:#e0f2fe;
+  border:1.5px solid rgba(0,240,255,0.75);
+  box-shadow:0 0 28px rgba(0,240,255,0.28);
+}
+#schedDlg h3{margin:0 0 10px;color:#00f0ff;font-size:16px}
+#schedDlg label{display:block;font-size:12px;color:#94a3b8;margin-bottom:4px}
+#schedDlg .sys-select,#schedDlg .sys-input{width:100%;box-sizing:border-box;margin-bottom:8px}
+</style>
+
+<section id="tab-orv" class="sys-frame tab-panel">
+  <div class="sub-sticky-head">
+    <button type="button" class="btn-ghost" id="orvBackBtn">← Back</button>
+    <span class="panel-title" style="color:#f5d061">Star Stream</span>
+    <span class="label-tiny" id="orvViewersBadge"></span>
+  </div>
+  <div class="orv-subtabs" id="orvSubtabs">
+    <button type="button" data-p="sponsor" class="on">Sponsor</button>
+    <button type="button" data-p="scenarios">Scenarios</button>
+    <button type="button" data-p="stigmas">Stigmas</button>
+    <button type="button" data-p="fables">Fables</button>
+    <button type="button" data-p="hidden">Hidden</button>
+  </div>
+  <div id="orvPane"></div>
+</section>
+
+<dialog id="schedDlg">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+    <h3 id="schedDlgTitle" style="margin:0">Repeat Schedule</h3>
+    <button type="button" class="btn-ghost" id="schedDlgX" style="min-height:30px;padding:2px 9px">×</button>
+  </div>
+  <label for="schedDlgType">Frequency</label>
+  <select id="schedDlgType" class="sys-select">
+    <option value="none">One-time / Default</option>
+    <option value="daily">Every day</option>
+    <option value="weekly_days">Weekly (specific days)</option>
+    <option value="weekly_count">Weekly (X times per week)</option>
+    <option value="monthly_day">Monthly (specific day of month)</option>
+    <option value="monthly_count">Monthly (X times per month)</option>
+    <option value="annual">Annually (month & day)</option>
+  </select>
+  <div id="schedDlgExtra"></div>
+  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px">
+    <button type="button" class="btn-ghost" id="schedDlgCancel">Cancel</button>
+    <button type="button" class="btn-primary" id="schedDlgSave">Save schedule</button>
+  </div>
+</dialog>
+
+<script>
+(()=>{
+const DOW=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+const MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const todayISO=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;};
+const weekKey=(iso)=>{const d=new Date(iso+"T12:00:00");const day=(d.getDay()+6)%7;d.setDate(d.getDate()-day);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;};
+const monthKey=(iso)=>iso.slice(0,7);
+
+// --- Ensure state.orv exists ---
+function ensureOrv(){
+  if(!state.orv)state.orv={};
+  const o=state.orv;
+  if(typeof o.useCoins!=="boolean")o.useCoins=true;
+  if(o.sponsor===undefined)o.sponsor=null;
+  if(!Array.isArray(o.mainScenarios))o.mainScenarios=[];
+  if(!o.subScenario)o.subScenario=null;
+  if(!Array.isArray(o.fables))o.fables=[];
+  if(o.equippedFable===undefined)o.equippedFable=null;
+  if(!o.hidden||typeof o.hidden!=="object")o.hidden={};
+  if(!o.freezeDate)o.freezeDate="";
+  if(!o.shieldDate)o.shieldDate="";
+  if(typeof o.combo!=="number")o.combo=0;
+  if(typeof o.lastClearAt!=="number")o.lastClearAt=0;
+  if(typeof o.donationCoins!=="number")o.donationCoins=0;
+  if(!Array.isArray(o.dailyClears))o.dailyClears=[];
+  return o;
+}
+
+const SPONSORS=[
+  {id:"golden",name:"Prisoner of the Golden Headband",buff:"+15% XP on Fitness / Vitality quests",short:"+15% Vitality XP",lore:"“A restless sage watches every rep and every mile with a crooked grin.”",match:/fit|vital|step|walk|run|gym|work ?out|exercise|health/i,pct:0.15},
+  {id:"uriel",name:"Demon-like Judge of Fire",buff:"+15% XP on Habits & Discipline quests",short:"+15% Discipline XP",lore:"“White wings tremble whenever you keep a promise to yourself.”",match:/habit|daily|discipline|tidy|home|routine|clean|morning/i,pct:0.15},
+  {id:"plotter",name:"Secretive Plotter",buff:"+15% XP on Focus, Study & Intellect quests",short:"+15% Focus/Study XP",lore:"“Every quiet hour of deep thought redraws the board ten moves ahead.”",match:/focus|study|learn|read|code|intellect|calm|plan|journal/i,pct:0.15},
+  {id:"dragon",name:"Abyssal Black Flame Dragon",buff:"+15% XP on High-priority quests & Gates",short:"+15% Gate/High XP",lore:"“Even trivial deadlines burn brighter when framed as war.”",match:/gate|high|boss|project|work|exec/i,pct:0.15},
+  {id:"queen",name:"Queen of the Darkest Spring",buff:"+10% XP on all quests + extra Coin chance",short:"+10% All XP",lore:"“Steadiness outlasts spectacle; she rewards the long winter.”",match:/.*/,pct:0.10}
+];
+
+const FABLES=[
+  {id:"long_road",name:"One Who Walks the Long Road",cond:"Log 10,000+ steps in a single day",lore:"“The pavement remembered every stride long after the legs stopped burning.”",check:()=>Object.values(state.steps||{}).some(v=>(+v||0)>=10000)},
+  {id:"quiet_hours",name:"Architect of Quiet Hours",cond:"Complete 5+ focus sessions",lore:"“While the channel screamed for noise, you forged silence into leverage.”",check:()=>((state.lifetime&&state.lifetime.focusSessions)||0)>=5},
+  {id:"gate_breaker",name:"Breaker of Sealed Gates",cond:"Clear your first Gate",lore:"“A dungeon is only a rumor until someone walks out holding its key.”",check:()=>(state.gates||[]).some(g=>g.steps&&g.steps.length&&g.steps.every(x=>x.done))||((state.lifetime&&state.lifetime.gatesCleared)||0)>=1},
+  {id:"iron_routine",name:"Vanguard of Iron Routine",cond:"Reach a 7-day streak on any habit",lore:"“Seven sunrises bowed to the same quiet vow.”",check:()=>(state.dailies||[]).some(d=>(d.streak||0)>=7)},
+  {id:"coin_scavenger",name:"Scavenger of Coin",cond:"Log 3+ wallet entries",lore:"“Those who track every coin survive the harsher scenarios.”",check:()=>(state.money||[]).length>=3},
+  {id:"relentless",name:"Relentless Executor",cond:"Complete 15+ tasks",lore:"“Not by genius, but by refusing to leave the list unfinished.”",check:()=>((state.lifetime&&state.lifetime.todosDone)||0)>=15},
+  {id:"penalty_defier",name:"Defier of Penalties",cond:"Trigger Fourth Wall shield or clear a penalty",lore:"“The System tried to collect its toll. It left empty-handed.”",check:()=>!!ensureOrv().shieldDate||((state.lifetime&&state.lifetime.penaltiesCleared)||0)>=1},
+  {id:"star_ascendant",name:"Ascendant of the Star Stream",cond:"Reach Level 25+",lore:"“A small spark noticed from the upper balconies.”",check:()=>typeof recalcLevelFromXp==="function"&&recalcLevelFromXp(state.totalXp).lvl>=25}
+];
+
+const HIDDEN=[
+  {id:"early_bird",name:"Early Bird Incarnation",trigger:"Complete a task, habit, or focus session before 7:00 AM",xp:80,coins:35,lore:"“Before the city woke, the scenario had already begun.”"},
+  {id:"midnight_chronicler",name:"Midnight Chronicler",trigger:"Complete a task or focus session after 11:00 PM",xp:70,coins:30,lore:"“Only stubborn readers stay up past the last chapter.”"},
+  {id:"unbroken_dawn",name:"Unbroken Dawn",trigger:"Complete all daily habits in a single day",xp:90,coins:40,lore:"“Not a single link in today's chain gave way.”"},
+  {id:"thrifty_wanderer",name:"Thrifty Wanderer",trigger:"Log 3+ wallet entries in a single day",xp:60,coins:25,lore:"“Awareness is the quietest armor against ruin.”"},
+  {id:"scenario_breaker",name:"Scenario Breaker",trigger:"Complete 3+ tasks in one day",xp:100,coins:45,lore:"“The pacing broke ahead of schedule—viewers leaned closer.”"},
+  {id:"weekend_warrior",name:"Weekend Vanguard",trigger:"Earn XP on a Saturday or Sunday",xp:75,coins:30,lore:"“Even when the world declares a truce, you kept sharpening the blade.”"},
+  {id:"long_stride",name:"Pilgrim of Eight Thousand",trigger:"Log 8,000+ steps in a single day",xp:85,coins:35,lore:"“The road stopped measuring distance and started measuring resolve.”"},
+  {id:"ten_k_phantom",name:"Ten-Thousand Phantom",trigger:"Log 10,000+ steps in a single day",xp:120,coins:50,lore:"“Ten thousand echoes left behind on ordinary ground.”"},
+  {id:"iron_streak_3",name:"Three-Dawn Vow",trigger:"Reach a 3-day streak on any habit",xp:65,coins:25,lore:"“Once is chance, twice is effort, three times is a contract.”"},
+  {id:"contracted_soul",name:"Contracted Soul",trigger:"Sign a contract with a Constellation Sponsor",xp:50,coins:20,lore:"“A distant star leaned down and placed its mark upon your ledger.”"},
+  {id:"weaver_of_fables",name:"Weaver of Fables",trigger:"Acquire 2+ Fables",xp:95,coins:40,lore:"“Separate chapters begin to knit into a legend only you can read.”"},
+  {id:"scenario_architect",name:"Scenario Architect",trigger:"Create your first Main Scenario",xp:55,coins:25,lore:"“You stopped waiting for the Star Stream to assign your trial.”"},
+  {id:"wall_walker",name:"Beyond the Fourth Wall",trigger:"Activate Bookmarks or Fourth Wall stigma",xp:60,coins:25,lore:"“A thin membrane separates a breakdown from a rewrite.”"},
+  {id:"gate_crusher",name:"Gate Crusher",trigger:"Clear 2+ Gates",xp:150,coins:65,lore:"“Two sealed ruins opened, and both returned you stronger.”"},
+  {id:"sovereign_step",name:"E-Rank Awakening",trigger:"Reach Level 10 (E-Rank)",xp:110,coins:45,lore:"“The lowest rung is behind you; the channel remembers your name.”"}
+];
+
+const curUnit=()=>ensureOrv().useCoins?"COINS":"GOLD";
+
+// --- Channel Viewers & Probability ---
+function calcViewers(){
+  const o=ensureOrv();
+  const lv=typeof recalcLevelFromXp==="function"?recalcLevelFromXp(state.totalXp).lvl:1;
+  const maxStreak=Math.max(0,...(state.dailies||[]).map(d=>d.streak||0));
+  const cleared=(state.gates||[]).filter(g=>g.steps&&g.steps.length&&g.steps.every(x=>x.done)).length;
+  const base=12 + lv*3 + maxStreak*5 + cleared*18 + (o.fables.length*7) + (o.sponsor?14:0) + (o.combo*6);
+  return Math.max(12, base);
+}
+
+function calcProbability(){
+  const now=Date.now();
+  const openTodos=(state.todos||[]).filter(t=>!t.done);
+  const overdue=openTodos.filter(t=>t.due&&new Date(t.due).getTime()<now).length;
+  const dueSoon=openTodos.filter(t=>t.due&&new Date(t.due).getTime()>=now&&(new Date(t.due).getTime()-now)<864e5*2).length;
+  const highOpen=openTodos.filter(t=>t.tier==="high").length;
+  const hardGates=(state.gates||[]).filter(g=>g.steps&&g.steps.some(x=>!x.done)&&["B","A","S"].includes(g.diff)).length;
+  const pct=Math.min(100, Math.round(overdue*22 + dueSoon*10 + highOpen*8 + hardGates*16 + (state.penalty?20:0)));
+  return {pct, strained:pct>=75, overdue, dueSoon, hardGates};
+}
+
+// --- Hook grantRewards for Sponsor buff, Fable buff, Donation burst ---
+if(typeof window.grantRewards==="function" && !window._orvGrantHooked){
+  window._orvGrantHooked=true;
+  const origGrant=window.grantRewards;
+  window.grantRewards=function(xp,gold,cat){
+    const o=ensureOrv();
+    let mult=1;
+    if(o.sponsor && xp>0){
+      const sp=SPONSORS.find(s=>s.id===o.sponsor);
+      if(sp && sp.match.test(String(cat||"")))mult+=sp.pct;
+    }
+    if(o.equippedFable && xp>0)mult+=0.05;
+    const adjXp=Math.round((Number(xp)||0)*mult);
+    let adjGold=Number(gold)||0;
+    const now=Date.now();
+    if(xp>0){
+      if(now-o.lastClearAt<1000*60*25)o.combo=Math.min(10,o.combo+1);
+      else o.combo=1;
+      o.lastClearAt=now;
+      if(o.combo>=2 && Math.random()<0.38){
+        const tip=5+o.combo*2;
+        adjGold+=tip;
+        o.donationCoins+=tip;
+        if(typeof notify==="function")notify(`[Star Stream] A constellation donated +${tip} ${curUnit()}!`);
+      }
+      // Hidden scenario time triggers
+      const _nd=new Date(), hr=_nd.getHours(), _dw=_nd.getDay();
+      if(hr<7)unlockHidden("early_bird");
+      if(hr>=23)unlockHidden("midnight_chronicler");
+      if(_dw===0||_dw===6)unlockHidden("weekend_warrior");
+      // Daily clears tracking
+      const t=todayISO();
+      o.dailyClears=(o.dailyClears||[]).filter(d=>d===t);
+      o.dailyClears.push(t);
+      if(o.dailyClears.length>=3)unlockHidden("scenario_breaker");
+    }
+    return origGrant.call(this,adjXp,adjGold,cat);
+  };
+}
+
+function showOrvGoldPopup(title,desc,reward){
+  if(typeof window.orvShow==="function"){
+    window.orvShow(title,desc,reward);return;
+  }
+  const dlg=document.getElementById("orvDlg");
+  if(dlg){
+    const ti=dlg.querySelector("#orvTitle"),ds=dlg.querySelector("#orvDesc"),rw=dlg.querySelector("#orvReward");
+    if(ti)ti.textContent=title;if(ds)ds.textContent=desc;if(rw)rw.textContent=reward||"";
+    if(!dlg.open)dlg.showModal();
+  }else if(typeof notify==="function"){
+    notify(`${title}: ${desc}`);
+  }
+}
+
+function unlockHidden(id){
+  const o=ensureOrv();
+  if(o.hidden[id])return;
+  const h=HIDDEN.find(x=>x.id===id);
+  if(!h)return;
+  o.hidden[id]={at:todayISO()};
+  state.totalXp=(state.totalXp||0)+h.xp;
+  state.gold=(state.gold||0)+h.coins;
+  if(typeof syncHudAndLevel==="function")syncHudAndLevel();
+  saveState();
+  showOrvGoldPopup(`Hidden Scenario Cleared: ${h.name}`, h.lore, `+${h.xp} XP · +${h.coins} ${curUnit()}`);
+}
+
+function checkFablesAndHidden(){
+  const o=ensureOrv();
+  let changed=false;
+  FABLES.forEach(f=>{
+    if(!o.fables.includes(f.id) && f.check()){
+      o.fables.push(f.id);
+      changed=true;
+      if(typeof notify==="function")notify(`★ FABLE ACQUIRED: ${f.name}`);
+    }
+  });
+  // Unbroken Dawn check
+  if((state.dailies||[]).length>0 && state.dailies.every(d=>d.lastDone===todayISO())){
+    unlockHidden("unbroken_dawn");
+  }
+  // Thrifty Wanderer check
+  const todayMoney=(state.money||[]).filter(m=>m.date===todayISO()).length;
+  if(todayMoney>=3)unlockHidden("thrifty_wanderer");
+  // Additional hidden scenario checks
+  const maxStep=Math.max(0,...Object.values(state.steps||{}).map(v=>+v||0));
+  if(maxStep>=8000)unlockHidden("long_stride");
+  if(maxStep>=10000)unlockHidden("ten_k_phantom");
+  if((state.dailies||[]).some(d=>(d.streak||0)>=3))unlockHidden("iron_streak_3");
+  if(o.sponsor)unlockHidden("contracted_soul");
+  if(o.fables.length>=2)unlockHidden("weaver_of_fables");
+  if((o.mainScenarios||[]).length>=1)unlockHidden("scenario_architect");
+  if(o.freezeDate||o.shieldDate)unlockHidden("wall_walker");
+  const clearedGates=(state.gates||[]).filter(g=>g.steps&&g.steps.length&&g.steps.every(x=>x.done)).length;
+  if(clearedGates>=2)unlockHidden("gate_crusher");
+  if(typeof recalcLevelFromXp==="function"&&recalcLevelFromXp(state.totalXp).lvl>=10)unlockHidden("sovereign_step");
+  if(changed)saveState();
+}
+
+// --- Fourth Wall penalty shield ---
+function applyFourthWallIfActive(){
+  const o=ensureOrv();
+  if(state.penalty && o.shieldDate===todayISO()){
+    state.penalty=false;
+    saveState();
+    if(typeof notify==="function")notify("[Fourth Wall] Penalty absorbed by your active shield.");
+  }
+}
+
+// --- Inject compact Home HUD bar (Viewers, Sponsor, Probability, Fable) ---
+function syncOrvHomeBar(){
+  const o=ensureOrv();
+  applyFourthWallIfActive();
+  checkFablesAndHidden();
+
+  // Optional Coins label swap
+  const goldSpan=document.getElementById("goldDisplay");
+  if(goldSpan && goldSpan.previousElementSibling){
+    goldSpan.previousElementSibling.textContent=o.useCoins?"COINS:":"GOLD:";
+  }
+
+  // Fable line under #equipped
+  const eq=document.getElementById("equipped");
+  if(eq){
+    let fl=document.getElementById("fableEquipped");
+    if(!fl){fl=document.createElement("div");fl.id="fableEquipped";eq.after(fl);}
+    const fab=FABLES.find(f=>f.id===o.equippedFable);
+    fl.textContent=fab?`Fable: “${fab.name}” (+5% XP)`:"";
+    fl.style.display=fab?"block":"none";
+  }
+
+  // Bar inside Status Card (.xp-wrap parent)
+  const xpWrap=document.querySelector(".xp-wrap");
+  if(xpWrap){
+    let bar=document.getElementById("orvHomeBar");
+    if(!bar){
+      bar=document.createElement("div");bar.id="orvHomeBar";
+      xpWrap.after(bar);
+    }
+    const viewers=calcViewers();
+    const prob=calcProbability();
+    const sp=SPONSORS.find(s=>s.id===o.sponsor);
+    bar.innerHTML=`
+      <div class="orv-row">
+        <span class="orv-pill">◈ ${viewers.toLocaleString()} Viewers</span>
+        ${sp?`<span class="orv-pill sponsor">✦ ${esc(sp.short)}</span>`:`<span class="orv-pill" style="opacity:.75">No Sponsor</span>`}
+        ${o.shieldDate===todayISO()?`<span class="orv-pill gold">🛡 Fourth Wall</span>`:""}
+      </div>
+      <div class="prob-wrap${prob.strained?" strained":""}">
+        <div class="prob-head">
+          <span>Probability${prob.strained?" — Strained!":""}</span>
+          <span>${prob.pct}%</span>
+        </div>
+        <div class="prob-track"><div class="prob-fill" style="width:${prob.pct}%"></div></div>
+      </div>`;
+  }
+
+  // Add prominent Star Stream button next to Titles button in Stats
+  const titlesBtn=document.getElementById("openTitlesBtn");
+  if(titlesBtn && !document.getElementById("openOrvBtn")){
+    const btn=document.createElement("button");
+    btn.type="button";btn.id="openOrvBtn";btn.className="orv-nav-btn";
+    btn.innerHTML=`<span>✦ Star Stream · ORV</span><b>${o.fables.length}/${FABLES.length} Fables ›</b>`;
+    btn.onclick=()=>window.openOrvTab("sponsor");
+    titlesBtn.after(btn);
+  }else if(document.getElementById("openOrvBtn")){
+    const b=document.querySelector("#openOrvBtn b");
+    if(b)b.textContent=`${o.fables.length}/${FABLES.length} Fables ›`;
+  }
+
+  const vb=document.getElementById("orvViewersBadge");
+  if(vb)vb.textContent=`${calcViewers().toLocaleString()} Viewers`;
+}
+
+// --- Star Stream Tab Renderers ---
+let activeOrvPane="sponsor";
+window.openOrvTab=(pane)=>{
+  if(pane)activeOrvPane=pane;
+  document.body.dataset.page="user";
+  document.body.dataset.sub="orv";
+  document.querySelectorAll(".tab-panel").forEach(p=>p.classList.remove("active"));
+  document.getElementById("tab-orv").classList.add("active");
+  document.querySelectorAll("#orvSubtabs button").forEach(b=>b.classList.toggle("on",b.dataset.p===activeOrvPane));
+  renderOrvPane();
+};
+
+document.getElementById("orvBackBtn").onclick=()=>{
+  document.body.dataset.sub="stats";
+  document.getElementById("tab-orv").classList.remove("active");
+  const st=document.getElementById("tab-stats");if(st)st.classList.add("active");
+  const sn=document.getElementById("subNav");
+  if(sn)sn.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.k==="stats"));
+};
+document.getElementById("orvSubtabs").addEventListener("click",e=>{
+  const b=e.target.closest("button[data-p]");if(!b)return;
+  activeOrvPane=b.dataset.p;
+  document.querySelectorAll("#orvSubtabs button").forEach(x=>x.classList.toggle("on",x===b));
+  renderOrvPane();
+});
+
+function renderOrvPane(){
+  const o=ensureOrv(), box=document.getElementById("orvPane");
+  if(!box)return;
+  const vb=document.getElementById("orvViewersBadge");
+  if(vb)vb.textContent=`${calcViewers().toLocaleString()} Viewers`;
+
+  if(activeOrvPane==="sponsor"){
+    box.innerHTML=`
+      <div class="orv-card">
+        <h4>Display Currency <span>${o.useCoins?"COINS":"GOLD"}</span></h4>
+        <p>Toggle between classic <b>Gold</b> and ORV <b>Coins</b> across the HUD. Constellation donations earned so far: <b>+${o.donationCoins}</b>.</p>
+        <div class="orv-actions"><button type="button" class="btn-ghost" id="toggleCoinsBtn">Switch to ${o.useCoins?"GOLD":"COINS"}</button></div>
+      </div>`+
+      SPONSORS.map(sp=>{
+        const on=o.sponsor===sp.id;
+        return `<div class="orv-card${on?" gold":""}">
+          <h4>${esc(sp.name)}<span>${on?"CONTRACTED":""}</span></h4>
+          <p>${esc(sp.buff)}</p>
+          <div class="orv-lore">${esc(sp.lore)}</div>
+          <div class="orv-actions"><button type="button" class="${on?"btn-ghost":"btn-primary"}" data-sponsor="${sp.id}">${on?"Release Sponsor":"Sign Contract"}</button></div>
+        </div>`;
+      }).join("");
+    document.getElementById("toggleCoinsBtn").onclick=()=>{
+      o.useCoins=!o.useCoins;saveState();syncOrvHomeBar();renderOrvPane();
+    };
+    box.querySelectorAll("[data-sponsor]").forEach(b=>b.onclick=()=>{
+      const id=b.dataset.sponsor;
+      o.sponsor=o.sponsor===id?null:id;
+      saveState();syncOrvHomeBar();renderOrvPane();
+      if(o.sponsor && typeof notify==="function"){
+        const sp=SPONSORS.find(x=>x.id===o.sponsor);
+        notify(`[Sponsor] ${sp.name} observes your channel.`);
+      }
+    });
+    return;
+  }
+
+  if(activeOrvPane==="scenarios"){
+    const sub=o.subScenario;
+    const mains=o.mainScenarios||[];
+    box.innerHTML=`
+      <div class="orv-card gold">
+        <h4>Active Sub-Scenario</h4>
+        ${sub?`<p><b>${esc(sub.title)}</b><br><small>Deadline: ${esc(sub.due)} · Reward: +${sub.xp} XP, +${sub.coins} ${curUnit()}</small></p>
+        <div class="orv-actions">
+          <button type="button" class="btn-primary" id="subDoneBtn">Complete Sub-Scenario</button>
+          <button type="button" class="btn-ghost" id="subDropBtn">Dismiss</button>
+        </div>`:`<p>Generate a quick bonus Sub-Scenario tied to your current tasks, habits, or focus timer.</p>
+        <div class="orv-actions"><button type="button" class="btn-primary" id="subGenBtn">+ Generate Sub-Scenario</button></div>`}
+      </div>
+      <div class="orv-form">
+        <strong style="color:#00f0ff;font-size:13px">+ New Main Scenario (Weekly / Monthly)</strong>
+        <input id="msTitle" class="sys-input" placeholder="e.g., Ship v2 Portfolio, Clear Exam Prep">
+        <div class="orv-form-row">
+          <input id="msDue" type="date" class="sys-input" value="${todayISO()}">
+          <select id="msTier" class="sys-select">
+            <option value="weekly">Weekly (+180 XP / +80)</option>
+            <option value="monthly">Monthly (+420 XP / +180)</option>
+          </select>
+        </div>
+        <button type="button" class="btn-primary" id="msAddBtn">Create Main Scenario</button>
+      </div>
+      ${mains.length?mains.map((m,i)=>{
+        const daysLeft=Math.ceil((new Date(m.due+"T23:59:59").getTime()-Date.now())/864e5);
+        return `<div class="orv-card${m.done?"":" gold"}">
+          <h4>${esc(m.title)}<span>${m.done?"CLEARED":(daysLeft<0?"EXPIRED":`${daysLeft}d left`)}</span></h4>
+          <p class="orv-meta">Due: ${esc(m.due)} · Payout: +${m.xp} XP, +${m.coins} ${curUnit()}</p>
+          <div class="orv-actions">
+            ${m.done?"":`<button type="button" class="btn-primary" data-msdone="${i}">Clear Scenario</button>`}
+            <button type="button" class="btn-ghost" data-msdel="${i}">Delete</button>
+          </div>
+        </div>`;
+      }).join(""):`<div class="orv-card"><p>No Main Scenarios active yet. Set a weekly or monthly milestone above.</p></div>`}`;
+
+    if(document.getElementById("subGenBtn"))document.getElementById("subGenBtn").onclick=()=>{
+      const pool=[
+        {title:"Clear 2 pending tasks today",xp:45,coins:20},
+        {title:"Complete one 25m Deep Focus session",xp:40,coins:18},
+        {title:"Hit your daily step goal",xp:40,coins:18},
+        {title:"Log today's wallet entries accurately",xp:30,coins:15}
+      ];
+      const pick=pool[Math.floor(Math.random()*pool.length)];
+      o.subScenario={...pick,due:todayISO()};
+      saveState();renderOrvPane();
+    };
+    if(document.getElementById("subDoneBtn"))document.getElementById("subDoneBtn").onclick=()=>{
+      const s=o.subScenario;o.subScenario=null;
+      grantRewards(s.xp,s.coins,"Execution");
+      showOrvGoldPopup("Sub-Scenario Cleared",s.title,`+${s.xp} XP · +${s.coins} ${curUnit()}`);
+      saveState();syncOrvHomeBar();renderOrvPane();
+    };
+    if(document.getElementById("subDropBtn"))document.getElementById("subDropBtn").onclick=()=>{o.subScenario=null;saveState();renderOrvPane();};
+    document.getElementById("msAddBtn").onclick=()=>{
+      const t=document.getElementById("msTitle").value.trim(),due=document.getElementById("msDue").value||todayISO();
+      if(!t)return;
+      const monthly=document.getElementById("msTier").value==="monthly";
+      o.mainScenarios.unshift({title:t,due,xp:monthly?420:180,coins:monthly?180:80,done:false});
+      saveState();renderOrvPane();
+    };
+    box.querySelectorAll("[data-msdone]").forEach(b=>b.onclick=()=>{
+      const m=o.mainScenarios[+b.dataset.msdone];if(!m||m.done)return;
+      m.done=true;grantRewards(m.xp,m.coins,"Gate");
+      showOrvGoldPopup("Main Scenario Cleared!",m.title,`+${m.xp} XP · +${m.coins} ${curUnit()}`);
+      saveState();syncOrvHomeBar();renderOrvPane();
+    });
+    box.querySelectorAll("[data-msdel]").forEach(b=>b.onclick=()=>{
+      o.mainScenarios.splice(+b.dataset.msdel,1);saveState();renderOrvPane();
+    });
+    return;
+  }
+
+  if(activeOrvPane==="stigmas"){
+    const bal=state.gold||0;
+    const shieldOn=o.shieldDate===todayISO();
+    const freezeOn=o.freezeDate===todayISO();
+    box.innerHTML=`
+      <p style="font-size:12.5px;color:#94a3b8;margin:0 0 10px">Spend ${curUnit()} to activate temporary power-ups. Balance: <b style="color:#f5d061">${bal} ${curUnit()}</b></p>
+      <div class="orv-card${freezeOn?" gold":""}">
+        <h4>Bookmarks <span>40 ${curUnit()}</span></h4>
+        <p>Freeze your habit streaks for today so a rest day won't reset progress.</p>
+        <div class="orv-actions"><button type="button" class="btn-primary" id="stBookmark"${freezeOn||bal<40?" disabled":""}>${freezeOn?"Active Today ✓":"Activate Bookmarks"}</button></div>
+      </div>
+      <div class="orv-card">
+        <h4>Omniscient Reader's Viewpoint <span>25 ${curUnit()}</span></h4>
+        <p>Spot the single highest XP-per-minute open quest right now and jump straight into Focus.</p>
+        <div class="orv-actions"><button type="button" class="btn-primary" id="stOrv"${bal<25?" disabled":""}>Reveal Best Quest</button></div>
+      </div>
+      <div class="orv-card${shieldOn?" gold":""}">
+        <h4>Fourth Wall <span>60 ${curUnit()}</span></h4>
+        <p>Shield yourself from Penalties for today (immediately clears any active Penalty Quest).</p>
+        <div class="orv-actions"><button type="button" class="btn-primary" id="stWall"${shieldOn||bal<60?" disabled":""}>${shieldOn?"Shield Active ✓":"Raise Fourth Wall"}</button></div>
+      </div>`;
+    const bk=document.getElementById("stBookmark");
+    if(bk)bk.onclick=()=>{
+      if((state.gold||0)<40)return;
+      state.gold-=40;o.freezeDate=todayISO();
+      (state.dailies||[]).forEach(d=>{if(d.lastDone!==todayISO())d.lastDone=todayISO();});
+      saveState();if(typeof syncHudAndLevel==="function")syncHudAndLevel();syncOrvHomeBar();renderOrvPane();
+      if(typeof notify==="function")notify("[Bookmarks] Today's habit streaks are frozen.");
+    };
+    const rv=document.getElementById("stOrv");
+    if(rv)rv.onclick=()=>{
+      if((state.gold||0)<25)return;
+      const open=(state.todos||[]).filter(t=>!t.done);
+      if(!open.length){if(typeof notify==="function")notify("No open tasks to analyze.");return;}
+      state.gold-=25;
+      const scored=open.map(t=>({t,rate:(t.tier==="high"?60:t.tier==="low"?15:30)/Math.max(5,t.mins||25)})).sort((a,b)=>b.rate-a.rate)[0];
+      saveState();if(typeof syncHudAndLevel==="function")syncHudAndLevel();renderOrvPane();
+      showOrvGoldPopup("Omniscient Reader's Viewpoint",`Best quest right now:\n${scored.t.text}`,`${scored.rate.toFixed(1)} XP/min`);
+    };
+    const wl=document.getElementById("stWall");
+    if(wl)wl.onclick=()=>{
+      if((state.gold||0)<60)return;
+      state.gold-=60;o.shieldDate=todayISO();state.penalty=false;
+      saveState();if(typeof syncHudAndLevel==="function")syncHudAndLevel();syncOrvHomeBar();renderOrvPane();
+      if(typeof notify==="function")notify("[Fourth Wall] Penalty shield active for today.");
+    };
+    return;
+  }
+
+  if(activeOrvPane==="fables"){
+    box.innerHTML=FABLES.map(f=>{
+      const has=o.fables.includes(f.id);
+      const eq=o.equippedFable===f.id;
+      return `<div class="orv-card${eq?" gold":has?"":" locked"}">
+        <h4>${esc(f.name)}<span>${eq?"EQUIPPED":has?"ACQUIRED":"LOCKED"}</span></h4>
+        <p>${esc(f.cond)}</p>
+        <div class="orv-lore">${esc(f.lore)}</div>
+        ${has?`<div class="orv-actions"><button type="button" class="${eq?"btn-ghost":"btn-primary"}" data-fable="${f.id}">${eq?"Unequip":"Equip (+5% XP)"}</button></div>`:""}
+      </div>`;
+    }).join("");
+    box.querySelectorAll("[data-fable]").forEach(b=>b.onclick=()=>{
+      const id=b.dataset.fable;o.equippedFable=o.equippedFable===id?null:id;
+      saveState();syncOrvHomeBar();renderOrvPane();
+    });
+    return;
+  }
+
+  if(activeOrvPane==="hidden"){
+    box.innerHTML=HIDDEN.map(h=>{
+      const got=!!o.hidden[h.id];
+      return `<div class="orv-card${got?" gold":" locked"}">
+        <h4>${got?esc(h.name):"??? Hidden Scenario"}<span>${got?"CLEARED":"LOCKED"}</span></h4>
+        <p>${got?esc(h.trigger):"Discover this secret condition through your daily habits."}</p>
+        ${got?`<p class="orv-meta">Reward: +${h.xp} XP · +${h.coins} ${curUnit()}</p><div class="orv-lore">${esc(h.lore)}</div>`:""}
+      </div>`;
+    }).join("");
+  }
+}
+
+// --- Recurring Schedule Helpers (Tasks & Habits) ---
+function fmtSched(s){
+  if(!s||!s.type||s.type==="none")return"";
+  if(s.type==="daily")return"Daily";
+  if(s.type==="weekly_days")return(s.days||[]).map(d=>DOW[d]).join("·")||"Weekly";
+  if(s.type==="weekly_count")return`${s.count||1}×/wk`;
+  if(s.type==="monthly_day")return`Day ${s.day||1}/mo`;
+  if(s.type==="monthly_count")return`${s.count||1}×/mo`;
+  if(s.type==="annual")return`${MON[(s.month||1)-1]} ${s.day||1}/yr`;
+  return"";
+}
+
+function schedStatus(item){
+  const s=item.sched;
+  if(!s||!s.type||s.type==="none")return null;
+  const now=new Date(), t=todayISO(), log=Array.isArray(item.schedLog)?item.schedLog:[];
+  if(s.type==="daily")return{label:"Daily",cls:item.done||item.lastDone===t?"done":""};
+  if(s.type==="weekly_days"){
+    const due=(s.days||[]).includes(now.getDay());
+    return{label:fmtSched(s),cls:due?"":"off"};
+  }
+  if(s.type==="weekly_count"){
+    const wk=weekKey(t), cnt=log.filter(d=>weekKey(d)===wk).length;
+    const target=s.count||1;
+    return{label:`${cnt}/${target} wk`,cls:cnt>=target?"done":""};
+  }
+  if(s.type==="monthly_day"){
+    const due=now.getDate()===(s.day||1);
+    return{label:due?`Due today (Day ${s.day})`:fmtSched(s),cls:due?"":"off"};
+  }
+  if(s.type==="monthly_count"){
+    const mk=monthKey(t), cnt=log.filter(d=>monthKey(d)===mk).length;
+    const target=s.count||1;
+    return{label:`${cnt}/${target} mo`,cls:cnt>=target?"done":""};
+  }
+  if(s.type==="annual"){
+    const due=(now.getMonth()+1)===(s.month||1)&&now.getDate()===(s.day||1);
+    return{label:due?`Due today (${fmtSched(s)})`:fmtSched(s),cls:due?"":"off"};
+  }
+  return null;
+}
+
+// Schedule modal editor
+let schedTarget=null, schedDraftDays=[];
+function renderSchedExtra(type,cur){
+  const ex=document.getElementById("schedDlgExtra");
+  if(type==="weekly_days"){
+    schedDraftDays=Array.isArray(cur?.days)?[...cur.days]:[new Date().getDay()];
+    ex.innerHTML=`<label>Pick days of the week</label><div class="sched-days">${DOW.map((d,i)=>`<button type="button" data-dow="${i}" class="${schedDraftDays.includes(i)?"on":""}">${d}</button>`).join("")}</div>`;
+    ex.querySelectorAll("[data-dow]").forEach(b=>b.onclick=()=>{
+      const i=+b.dataset.dow;
+      if(schedDraftDays.includes(i))schedDraftDays=schedDraftDays.filter(x=>x!==i);else schedDraftDays.push(i);
+      schedDraftDays.sort();b.classList.toggle("on",schedDraftDays.includes(i));
+    });
+  }else if(type==="weekly_count"){
+    ex.innerHTML=`<label>Times per week</label><input id="sdCount" type="number" min="1" max="7" class="sys-input" value="${cur?.count||3}">`;
+  }else if(type==="monthly_day"){
+    ex.innerHTML=`<label>Day of month (1–31)</label><input id="sdDay" type="number" min="1" max="31" class="sys-input" value="${cur?.day||new Date().getDate()}">`;
+  }else if(type==="monthly_count"){
+    ex.innerHTML=`<label>Times per month</label><input id="sdCount" type="number" min="1" max="31" class="sys-input" value="${cur?.count||4}">`;
+  }else if(type==="annual"){
+    ex.innerHTML=`<div class="orv-form-row"><div><label>Month</label><select id="sdMon" class="sys-select">${MON.map((m,i)=>`<option value="${i+1}"${(cur?.month||1)===i+1?" selected":""}>${m}</option>`).join("")}</select></div><div><label>Day</label><input id="sdDay" type="number" min="1" max="31" class="sys-input" value="${cur?.day||1}"></div></div>`;
+  }else{
+    ex.innerHTML="";
+  }
+}
+
+function openSchedEditor(title,item,onSave){
+  schedTarget={item,onSave};
+  const dlg=document.getElementById("schedDlg");
+  document.getElementById("schedDlgTitle").textContent=`Schedule: ${title.slice(0,28)}`;
+  const sel=document.getElementById("schedDlgType");
+  sel.value=item.sched?.type||"none";
+  renderSchedExtra(sel.value,item.sched);
+  sel.onchange=()=>renderSchedExtra(sel.value,item.sched);
+  dlg.showModal();
+}
+document.getElementById("schedDlgX").onclick=()=>document.getElementById("schedDlg").close();
+document.getElementById("schedDlgCancel").onclick=()=>document.getElementById("schedDlg").close();
+document.getElementById("schedDlgSave").onclick=()=>{
+  if(!schedTarget)return;
+  const type=document.getElementById("schedDlgType").value;
+  let sched=null;
+  if(type==="daily")sched={type:"daily"};
+  else if(type==="weekly_days")sched={type:"weekly_days",days:[...schedDraftDays]};
+  else if(type==="weekly_count")sched={type:"weekly_count",count:Math.max(1,Math.min(7,+document.getElementById("sdCount").value||1))};
+  else if(type==="monthly_day")sched={type:"monthly_day",day:Math.max(1,Math.min(31,+document.getElementById("sdDay").value||1))};
+  else if(type==="monthly_count")sched={type:"monthly_count",count:Math.max(1,Math.min(31,+document.getElementById("sdCount").value||1))};
+  else if(type==="annual")sched={type:"annual",month:Math.max(1,Math.min(12,+document.getElementById("sdMon").value||1)),day:Math.max(1,Math.min(31,+document.getElementById("sdDay").value||1))};
+  schedTarget.item.sched=sched;
+  if(schedTarget.onSave)schedTarget.onSave(sched);
+  saveState();
+  if(typeof render==="function")render();
+  document.getElementById("schedDlg").close();
+};
+
+// Track schedule completion log when checkboxes/toggles fire on todos or dailies
+document.addEventListener("change",e=>{
+  const li=e.target.closest("#todoList > li");
+  if(li && e.target.type==="checkbox" && e.target.checked){
+    const idx=[...document.getElementById("todoList").children].indexOf(li);
+    const t=state.todos[idx];
+    if(t&&t.sched){
+      t.schedLog=Array.isArray(t.schedLog)?t.schedLog:[];
+      if(!t.schedLog.includes(todayISO()))t.schedLog.push(todayISO());
+      saveState();
+    }
+  }
+},true);
+document.addEventListener("click",e=>{
+  const li=e.target.closest("#dailyList > li");
+  if(li && e.target.closest("button,input")){
+    const idx=[...document.getElementById("dailyList").children].indexOf(li);
+    const d=state.dailies[idx];
+    if(d&&d.sched){
+      setTimeout(()=>{
+        if(d.lastDone===todayISO()){
+          d.schedLog=Array.isArray(d.schedLog)?d.schedLog:[];
+          if(!d.schedLog.includes(todayISO()))d.schedLog.push(todayISO());
+          saveState();
+        }
+      },40);
+    }
+  }
+},true);
+
+// Decorate task & habit rows with Repeat pill + quick "Sched" button
+function decorateSchedules(){
+  const todoItems=document.querySelectorAll("#todoList > li");
+  todoItems.forEach((li,i)=>{
+    if(li.classList.contains("empty-state"))return;
+    const t=state.todos[i];if(!t)return;
+    const st=schedStatus(t);
+    const host=li.querySelector(".item-title,.todo-text,strong,span")||li;
+    li.querySelectorAll(".sched-pill,.sched-edit-btn").forEach(x=>x.remove());
+    if(st){
+      const p=document.createElement("span");p.className=`sched-pill ${st.cls}`;p.textContent=st.label;
+      host.after(p);
+    }
+    const acts=li.querySelector(".item-actions")||li;
+    const b=document.createElement("button");b.type="button";b.className="btn-ghost sched-edit-btn";b.textContent=t.sched?"↻":"Repeat";
+    b.title="Set repeat schedule";
+    b.onclick=ev=>{ev.stopPropagation();openSchedEditor(t.text||"Task",t);};
+    acts.prepend(b);
+  });
+  const dailyItems=document.querySelectorAll("#dailyList > li");
+  dailyItems.forEach((li,i)=>{
+    if(li.classList.contains("empty-state"))return;
+    const d=state.dailies[i];if(!d)return;
+    const st=schedStatus(d);
+    const host=li.querySelector(".item-title,strong,span")||li;
+    li.querySelectorAll(".sched-pill,.sched-edit-btn").forEach(x=>x.remove());
+    if(st){
+      const p=document.createElement("span");p.className=`sched-pill ${st.cls}`;p.textContent=st.label;
+      host.after(p);
+    }
+    const acts=li.querySelector(".item-actions")||li;
+    const b=document.createElement("button");b.type="button";b.className="btn-ghost sched-edit-btn";b.textContent=d.sched?"↻":"Repeat";
+    b.title="Set repeat schedule";
+    b.onclick=ev=>{ev.stopPropagation();openSchedEditor(d.text||d.name||"Habit",d);};
+    acts.prepend(b);
+  });
+}
+
+// Wrap render() cleanly so ORV Home Bar + Schedule badges always stay live
+if(typeof window.render==="function"){
+  const origRender=window.render;
+  window.render=function(){
+    const out=origRender.apply(this,arguments);
+    try{syncOrvHomeBar();decorateSchedules();}catch(e){console.warn("ORV sync error:",e);}
+    return out;
+  };
+}
+syncOrvHomeBar();
+decorateSchedules();
+})();
+</script>
+
+
+<!-- ================= 4-THEME SWITCHER (DEFAULT / GENSHIN / ORV / SOLO) ================= -->
+<style>
+/* --- Theme 1: Genshin Impact-inspired (Celestial Navy & Antique Gold) --- */
+html[data-theme="genshin"] body{
+  background:radial-gradient(circle at 50% 0%,#263458 0%,#141d38 52%,#0c1224 100%) fixed!important;
+  color:#f4ead5!important;
+}
+html[data-theme="genshin"] .sys-frame{
+  background:rgba(24,33,58,0.92)!important;
+  border-color:rgba(211,188,142,0.58)!important;
+  box-shadow:0 6px 24px rgba(0,0,0,0.42),inset 0 0 18px rgba(211,188,142,0.08)!important;
+}
+html[data-theme="genshin"] .panel-title,
+html[data-theme="genshin"] .player-name,
+html[data-theme="genshin"] .level-value,
+html[data-theme="genshin"] #topHudStrip ~ * h3{color:#e8d5a8!important;text-shadow:0 0 10px rgba(211,188,142,0.28)!important}
+html[data-theme="genshin"] .btn-primary{
+  background:linear-gradient(135deg,#e5cfa0,#b89a64)!important;
+  color:#1f1910!important;border-color:#f2e2be!important;box-shadow:0 0 12px rgba(211,188,142,0.3)!important;
+}
+html[data-theme="genshin"] .btn-ghost{border-color:rgba(211,188,142,0.45)!important;color:#e8d5a8!important}
+html[data-theme="genshin"] .xp-fill{background:linear-gradient(90deg,#6bd3c7,#d3bc8e)!important}
+html[data-theme="genshin"] #dock{background:#121930!important;border-top-color:rgba(211,188,142,0.42)!important}
+html[data-theme="genshin"] #dock button.on,
+html[data-theme="genshin"] #subNav button.on{color:#f0dec0!important;border-color:#d3bc8e!important;background:rgba(211,188,142,0.14)!important}
+html[data-theme="genshin"] #aiQuickBtn{border-color:#6bd3c7!important;color:#a7f3e8!important;background:rgba(20,30,54,0.94)!important}
+html[data-theme="genshin"] #ball{border-color:#d3bc8e!important;box-shadow:0 0 18px rgba(211,188,142,0.45)!important}
+html[data-theme="genshin"] #topHudStrip{background:linear-gradient(180deg,rgba(14,20,38,0.95) 55%,rgba(14,20,38,0))!important;border-bottom-color:rgba(211,188,142,0.22)!important}
+
+/* --- Theme 2: Omniscient Reader's Viewpoint (Star Stream Blue-White Hologram) --- */
+html[data-theme="orv"] body{
+  background:radial-gradient(circle at 50% 10%,#0d2b4f 0%,#051428 55%,#020814 100%) fixed!important;
+  color:#e8f6ff!important;
+}
+html[data-theme="orv"] .sys-frame{
+  background:rgba(4,22,46,0.88)!important;
+  border:1.5px solid rgba(125,211,252,0.72)!important;
+  box-shadow:0 0 22px rgba(56,189,248,0.24),inset 0 0 18px rgba(186,230,253,0.12)!important;
+}
+html[data-theme="orv"] .panel-title,
+html[data-theme="orv"] .level-value{color:#e0f2fe!important;text-shadow:0 0 12px rgba(125,211,252,0.65)!important}
+html[data-theme="orv"] .btn-primary{
+  background:linear-gradient(135deg,#38bdf8,#0284c7)!important;
+  color:#f0f9ff!important;border-color:#bae6fd!important;
+}
+html[data-theme="orv"] .xp-fill{background:linear-gradient(90deg,#7dd3fc,#f5d061)!important}
+html[data-theme="orv"] #dock{background:#031022!important;border-top-color:rgba(125,211,252,0.55)!important}
+html[data-theme="orv"] #dock button.on,
+html[data-theme="orv"] #subNav button.on{color:#f0f9ff!important;border-color:#7dd3fc!important;background:rgba(56,189,248,0.18)!important}
+html[data-theme="orv"] #aiQuickBtn{border-color:#f5d061!important;color:#f5d061!important;box-shadow:0 0 14px rgba(245,208,97,0.34)!important}
+
+/* --- Theme 3: Solo Leveling (Shadow Monarch Obsidian & Electric Violet) --- */
+html[data-theme="solo"] body{
+  background:radial-gradient(circle at 50% 0%,#1f0d38 0%,#0b0518 52%,#04020a 100%) fixed!important;
+  color:#f3e8ff!important;
+}
+html[data-theme="solo"] .sys-frame{
+  background:rgba(12,6,26,0.94)!important;
+  border:1.5px solid rgba(168,85,247,0.68)!important;
+  box-shadow:0 0 24px rgba(147,51,234,0.28),inset 0 0 18px rgba(129,140,248,0.1)!important;
+}
+html[data-theme="solo"] .panel-title,
+html[data-theme="solo"] .level-value,
+html[data-theme="solo"] .rank{color:#c084fc!important;text-shadow:0 0 14px rgba(168,85,247,0.65)!important}
+html[data-theme="solo"] .btn-primary{
+  background:linear-gradient(135deg,#9333ea,#4f46e5)!important;
+  color:#faf5ff!important;border-color:#c084fc!important;box-shadow:0 0 14px rgba(168,85,247,0.42)!important;
+}
+html[data-theme="solo"] .btn-ghost{border-color:rgba(168,85,247,0.48)!important;color:#e9d5ff!important}
+html[data-theme="solo"] .xp-fill{background:linear-gradient(90deg,#6366f1,#a855f7,#e879f9)!important}
+html[data-theme="solo"] #dock{background:#070312!important;border-top-color:rgba(168,85,247,0.52)!important}
+html[data-theme="solo"] #dock button.on,
+html[data-theme="solo"] #subNav button.on{color:#d8b4fe!important;border-color:#a855f7!important;background:rgba(168,85,247,0.18)!important}
+html[data-theme="solo"] #aiQuickBtn{border-color:#a855f7!important;color:#d8b4fe!important;background:rgba(16,8,34,0.95)!important;box-shadow:0 0 14px rgba(168,85,247,0.4)!important}
+html[data-theme="solo"] #ball{border-color:#a855f7!important;box-shadow:0 0 20px rgba(168,85,247,0.55)!important}
+html[data-theme="solo"] #topHudStrip{background:linear-gradient(180deg,rgba(8,3,18,0.95) 55%,rgba(8,3,18,0))!important;border-bottom-color:rgba(168,85,247,0.28)!important}
+
+/* Theme picker cards */
+.theme-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+@media (max-width:420px){.theme-grid{grid-template-columns:1fr}}
+.theme-card{
+  padding:12px;border-radius:11px;cursor:pointer;text-align:left;
+  background:rgba(6,16,30,0.92);border:1.5px solid rgba(148,163,184,0.32);color:#e2e8f0;
+  transition:transform .12s ease,border-color .18s ease,box-shadow .18s ease;
+}
+.theme-card:active{transform:scale(.97)}
+.theme-card.on{border-color:#00f0ff;box-shadow:0 0 14px rgba(0,240,255,0.28)}
+.theme-swatch{display:flex;gap:5px;margin-bottom:7px}
+.theme-swatch i{width:18px;height:18px;border-radius:50%;display:inline-block;border:1px solid rgba(255,255,255,0.3)}
+.theme-card b{display:block;font-size:14px;margin-bottom:2px}
+.theme-card small{display:block;font-size:11.5px;color:#94a3b8}
+</style>
+
+<script>
+(()=>{
+const THEMES=[
+  {id:"default",name:"Default System",desc:"Classic obsidian & cyan HUD",sw:["#061426","#00f0ff","#38bdf8"]},
+  {id:"genshin",name:"Genshin Impact",desc:"Celestial navy & antique gold",sw:["#16213c","#d3bc8e","#6bd3c7"]},
+  {id:"orv",name:"Omniscient Reader",desc:"Star Stream blue-white hologram",sw:["#051936","#7dd3fc","#f5d061"]},
+  {id:"solo",name:"Solo Leveling",desc:"Shadow Monarch abyssal violet",sw:["#0b0518","#a855f7","#818cf8"]}
+];
+
+function applyTheme(id){
+  const valid=THEMES.some(t=>t.id===id)?id:"default";
+  if(valid==="default")document.documentElement.removeAttribute("data-theme");
+  else document.documentElement.setAttribute("data-theme",valid);
+  try{localStorage.setItem("system_theme_v1",valid);}catch{}
+  if(typeof state!=="undefined"){state.theme=valid;if(typeof saveState==="function")saveState();}
+  document.querySelectorAll(".theme-card").forEach(c=>c.classList.toggle("on",c.dataset.th===valid));
+}
+window.applySystemTheme=applyTheme;
+
+// Apply immediately on load
+let savedTheme="default";
+try{savedTheme=localStorage.getItem("system_theme_v1")||(typeof state!=="undefined"&&state.theme)||"default";}catch{}
+applyTheme(savedTheme);
+
+// Add "Themes" button & sub-view inside Settings (matching no-accordion pattern)
+const setList=document.querySelector("#setCard .set-nav-list");
+const setCard=document.getElementById("setCard");
+if(setList && setCard && !document.getElementById("set-themes")){
+  const btn=document.createElement("button");
+  btn.type="button";btn.className="set-nav-card";btn.dataset.sv="themes";
+  btn.innerHTML='<div><b>Visual Themes</b><small>Default, Genshin Impact, ORV & Solo Leveling</small></div><span class="chev" aria-hidden="true">›</span>';
+  setList.prepend(btn);
+
+  const view=document.createElement("div");
+  view.id="set-themes";view.className="set-subview";
+  view.innerHTML=`
+    <div class="sub-sticky-head"><button type="button" class="btn-ghost set-back">← Back</button><span class="panel-title">Visual Themes</span></div>
+    <p style="font-size:12.5px;color:#94a3b8;margin:4px 0 8px">Switch the interface palette anytime. Saved automatically on this device.</p>
+    <div class="theme-grid">
+      ${THEMES.map(t=>`<button type="button" class="theme-card${t.id===savedTheme?" on":""}" data-th="${t.id}">
+        <div class="theme-swatch">${t.sw.map(c=>`<i style="background:${c}"></i>`).join("")}</div>
+        <b>${t.name}</b>
+        <small>${t.desc}</small>
+      </button>`).join("")}
+    </div>
+    <button type="button" class="btn-ghost set-back" style="width:100%;margin-top:14px">← Back to Settings</button>`;
+  setCard.appendChild(view);
+
+  const openThemes=()=>{
+    setCard.querySelectorAll(".set-subview").forEach(v=>v.classList.remove("on","active"));
+    view.classList.add("on");
+    view.querySelectorAll(".theme-card").forEach(c=>c.classList.toggle("on",c.dataset.th===(localStorage.getItem("system_theme_v1")||"default")));
+    if(setCard.scrollIntoView)setCard.scrollIntoView({behavior:"smooth",block:"start"});
+  };
+  const backToMenu=()=>{
+    setCard.querySelectorAll(".set-subview").forEach(v=>v.classList.remove("on","active"));
+    const menu=document.getElementById("setMenu");
+    if(menu)menu.classList.add("on");
+    if(setList)setList.style.display="";
+  };
+  btn.onclick=openThemes;
+  view.querySelectorAll(".set-back").forEach(b=>b.onclick=backToMenu);
+  // Also make sure all .set-back buttons in #setCard return cleanly to #setMenu
+  setCard.addEventListener("click",e=>{
+    const bk=e.target.closest(".set-back");
+    if(bk){e.preventDefault();backToMenu();}
+  });
+  view.querySelectorAll(".theme-card").forEach(c=>c.onclick=()=>{
+    applyTheme(c.dataset.th);
+    if(typeof notify==="function")notify(`THEME SET: ${THEMES.find(x=>x.id===c.dataset.th).name}`);
+  });
+}
 })();
 </script>
 
