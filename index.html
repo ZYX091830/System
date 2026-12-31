@@ -2171,7 +2171,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
 <style>
 body{padding:58px 0 calc(160px + env(safe-area-inset-bottom))!important;font-variant-numeric:tabular-nums}
 .app-shell>*:not(dialog){display:none!important}
-body[data-page=home] .sys-status,body[data-page=home] .sys-suggest,body[data-page=home] #tab-today,body[data-page=home] #tab-todos,body[data-page=home] #offerCard.has,
+body[data-page=home] .sys-status,body[data-page=home] .sys-suggest,body[data-page=home] #tab-today,body[data-page=home] #offerCard.has,
 body[data-page=menu] .tab-panel.active,body[data-page=user] #subNav,body[data-page=user][data-sub=stats] .sys-status,body[data-page=user][data-sub=stats] #tab-stats,body[data-page=user][data-sub=fitness] #tab-fit,body[data-page=user][data-sub=wallet] #tab-money,
 body[data-page=settings] #setCard,body[data-page=settings] .sys-backup{display:block!important}
 #dock{position:fixed;left:0;right:0;bottom:0;z-index:19;display:grid;grid-template-columns:repeat(3,1fr);height:64px;padding-bottom:env(safe-area-inset-bottom);background:var(--k30,#071126);border-top:1px solid var(--k59,#00f0ff55)}
@@ -2202,11 +2202,11 @@ status.after(offer,sub);shell.append(set);
 const dock=document.createElement("nav");dock.id="dock";document.body.appendChild(dock);
 const make=(box,items,pick)=>items.forEach(([key,label])=>{const b=document.createElement("button");b.type="button";b.dataset.k=key;b.textContent=label;b.onclick=()=>pick(key);box.appendChild(b);});
 const mark=(box,k)=>box.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.k===k));
-function page(p){document.body.dataset.page=p;mark(dock,p);if(p==="home")document.querySelector('[data-tab="todos"]').click();scrollTo(0,0);}
+function page(p){document.body.dataset.page=p;mark(dock,p);scrollTo(0,0);}
 function subPage(k){document.body.dataset.sub=k;mark(sub,k);}
 make(dock,[["user","User"],["home","Home"],["settings","Settings"]],page);
 make(sub,[["stats","Stats"],["fitness","Fitness"],["wallet","Wallet"]],subPage);
-document.querySelectorAll(".nav-tabs .tab-btn").forEach(b=>b.addEventListener("click",()=>{const home=b.dataset.tab==="todos";document.body.dataset.page=home?"home":"menu";mark(dock,home?"home":"");}));
+document.querySelectorAll(".nav-tabs .tab-btn").forEach(b=>b.addEventListener("click",()=>{document.body.dataset.page="menu";mark(dock,home?"home":"");}));
 $("setRename").onclick=()=>{$("playerName").click();setTimeout(render);};
 $("setSound").onclick=()=>$("soundBtn").click();
 let shown;
@@ -4119,6 +4119,7 @@ window.openOrvTab=(pane)=>{
   document.getElementById("tab-orv").classList.add("active");
   document.querySelectorAll("#orvSubtabs button").forEach(b=>b.classList.toggle("on",b.dataset.p===activeOrvPane));
   renderOrvPane();
+  if(activeOrvPane==="scenarios" && typeof window.renderUnifiedScenariosPane==="function") setTimeout(window.renderUnifiedScenariosPane, 15);
 };
 
 document.getElementById("orvBackBtn").onclick=()=>{
@@ -4529,7 +4530,7 @@ decorateSchedules();
 <style>
 /* --- Theme 1: Genshin Impact-inspired (Celestial Navy & Antique Gold) --- */
 html[data-theme="genshin"] body{
-  background:radial-gradient(circle at 50% 0%,var(--k155,#263458) 0%,var(--k156,#141d38) 52%,var(--k157,#0c1224) 100%) fixed!important;
+  background:radial-gradient(circle at 50% 0%,var(--k155,#263458) 0%,var(--k156,#141d38) 52%,var(--k157,#0c1224) 100%)!important;
   color:#f4ead5!important;
 }
 html[data-theme="genshin"] .sys-frame{
@@ -4556,7 +4557,7 @@ html[data-theme="genshin"] #topHudStrip{background:linear-gradient(180deg,var(--
 
 /* --- Theme 2: Omniscient Reader's Viewpoint (Star Stream Blue-White Hologram) --- */
 html[data-theme="orv"] body{
-  background:radial-gradient(circle at 50% 10%,var(--k166,#0d2b4f) 0%,var(--k167,#051428) 55%,var(--k168,#020814) 100%) fixed!important;
+  background:radial-gradient(circle at 50% 10%,var(--k166,#0d2b4f) 0%,var(--k167,#051428) 55%,var(--k168,#020814) 100%)!important;
   color:var(--k169,#e8f6ff)!important;
 }
 html[data-theme="orv"] .sys-frame{
@@ -4578,7 +4579,7 @@ html[data-theme="orv"] #aiQuickBtn{border-color:#f5d061!important;color:#f5d061!
 
 /* --- Theme 3: Solo Leveling (Shadow Monarch Obsidian & Electric Violet) --- */
 html[data-theme="solo"] body{
-  background:radial-gradient(circle at 50% 0%,#1f0d38 0%,#0b0518 52%,var(--k181,#04020a) 100%) fixed!important;
+  background:radial-gradient(circle at 50% 0%,#1f0d38 0%,#0b0518 52%,var(--k181,#04020a) 100%)!important;
   color:#f3e8ff!important;
 }
 html[data-theme="solo"] .sys-frame{
@@ -4622,15 +4623,18 @@ html[data-theme="solo"] #topHudStrip{background:linear-gradient(180deg,rgba(8,3,
 (()=>{
 const THEMES=[
   {id:"default",name:"Default System",desc:"Classic obsidian & cyan HUD",sw:["#061426","#00f0ff","#38bdf8"]},
+  {id:"astral-nexus",name:"Astral Nexus",desc:"Celestial Star Stream navy, silver-blue & antique gold",sw:["#08142b","#7dd3fc","#d8be85"]},
   {id:"constellation-dark",name:"Constellation (Dark)",desc:"Tarot astrolabe, gold filigree & serif UI",sw:["#120e0a","#d4b475","#f7e8be"]},
-  {id:"constellation-light",name:"Constellation (Light)",desc:"Antique parchment, brass & emerald ink",sw:["#f7f2e8","#8c6d3b","#2f7d69"]},
-  {id:"genshin",name:"Genshin Impact",desc:"Celestial navy & antique gold",sw:["#16213c","#d3bc8e","#6bd3c7"]},
-  {id:"orv",name:"Omniscient Reader",desc:"Star Stream blue-white hologram",sw:["#051936","#7dd3fc","#f5d061"]},
-  {id:"solo",name:"Solo Leveling",desc:"Shadow Monarch abyssal violet",sw:["#0b0518","#a855f7","#818cf8"]}
+  {id:"constellation-light",name:"Constellation (Light)",desc:"Antique parchment, brass & emerald ink",sw:["#f7f2e8","#8c6d3b","#2f7d69"]}
 ];
 
+function migrateThemeId(id){
+  if(id==="solo"||id==="orv"||id==="genshin")return"astral-nexus";
+  return THEMES.some(t=>t.id===id)?id:"default";
+}
+
 function applyTheme(id){
-  const valid=THEMES.some(t=>t.id===id)?id:"default";
+  const valid=migrateThemeId(id);
   if(valid==="default")document.documentElement.removeAttribute("data-theme");
   else document.documentElement.setAttribute("data-theme",valid);
   try{localStorage.setItem("system_theme_v1",valid);}catch{}
@@ -4650,7 +4654,7 @@ const setCard=document.getElementById("setCard");
 if(setList && setCard && !document.getElementById("set-themes")){
   const btn=document.createElement("button");
   btn.type="button";btn.className="set-nav-card";btn.dataset.sv="themes";
-  btn.innerHTML='<div><b>Visual Themes</b><small>Default, Constellation (Dark/Light), Genshin, ORV & Solo</small></div><span class="chev" aria-hidden="true">›</span>';
+  btn.innerHTML='<div><b>Visual Themes</b><small>Default, Astral Nexus & Constellation (Dark/Light)</small></div><span class="chev" aria-hidden="true">›</span>';
   setList.prepend(btn);
 
   const view=document.createElement("div");
@@ -4715,7 +4719,7 @@ html[data-theme="constellation-dark"] body{
     radial-gradient(1px 1px at 78% 28%,rgba(245,222,163,0.55),transparent),
     radial-gradient(1.5px 1.5px at 64% 68%,rgba(245,222,163,0.45),transparent),
     radial-gradient(1px 1px at 26% 74%,rgba(245,222,163,0.5),transparent),
-    linear-gradient(180deg,#120e0a 0%,#0b0806 58%,#090604 100%) fixed!important;
+    linear-gradient(180deg,#120e0a 0%,#0b0806 58%,#090604 100%)!important;
   color:#f0e6d2!important;
 }
 html[data-theme="constellation-dark"] .sys-frame{
@@ -4829,7 +4833,7 @@ html[data-theme="constellation-light"] body{
     radial-gradient(circle at 50% 18%,rgba(158,126,71,0.08) 0,transparent 56%),
     radial-gradient(circle at 50% 18%,transparent 168px,rgba(140,109,59,0.12) 169px,transparent 171px),
     radial-gradient(circle at 50% 18%,transparent 232px,rgba(140,109,59,0.08) 233px,transparent 235px),
-    linear-gradient(180deg,#f7f2e8 0%,#efe8da 55%,#e8dfd0 100%) fixed!important;
+    linear-gradient(180deg,#f7f2e8 0%,#efe8da 55%,#e8dfd0 100%)!important;
   color:#2a2118!important;
 }
 html[data-theme="constellation-light"] .sys-frame{
@@ -5461,7 +5465,7 @@ function topics(view){
 }
 ["Ranks & XP","Quest Tiers","Economy & Penalties","Storage & Backup"].forEach((n,i)=>{const b=codex.querySelectorAll(":scope>.codex-block")[i];if(b)b.dataset.short=n;});
 codex.insertAdjacentHTML("beforeend",
-  block("Visual Themes",["Pick a look under Settings → Visual Themes: Default System, Constellation (Dark or Light), Genshin Impact, Omniscient Reader or Solo Leveling.","The Constellation themes use a star-and-orbit menu button with a celestial ring around the wheel."],"The sky changes its robes; the scenario beneath it stays the same.")+
+  block("Visual Themes",["Pick a look under Settings → Visual Themes: Default System, Astral Nexus (celestial ORV + antique gold harmony), or Constellation (Dark or Light).","The Constellation themes use a star-and-orbit menu button with a celestial ring around the wheel."],"The sky changes its robes; the scenario beneath it stays the same.")+
   block("System Oracle",["Open it from the menu ball. It recommends next actions and answers from your own saved data, offline.","Type <b>/</b> to see commands and what can follow them; <b>/help</b> lists them all. Fitness and wallet commands show a preview before applying.","Local AI is optional and needs a model server running; otherwise the built-in Oracle answers."],"Ask, and the story turns a page toward you.")+
   block("Titles & Achievements",["125 achievements under User → Awards, each with lore, XP and sometimes gold.","Some grant Titles that you can equip under your name.","Progress is kept for your lifetime, and each reward is paid once."],"A title is a scar the constellations can read.")+
   block("Viewers & Probability",["<b>Viewers</b> grow with your level, best habit streak, cleared gates, Fables, a Sponsor and your combo.","<b>Probability</b> rises with overdue, soon-due and high-priority tasks, unfinished B to S gates and an active penalty. At 75% or more it is Strained."],"An audience gathers where the outcome is uncertain.")+
@@ -5763,6 +5767,197 @@ html[data-theme="constellation-dark"] #notch svg path{
   filter:none!important;
   text-shadow:none!important;
 }
+/* --- Unified Theme: ASTRAL NEXUS (ORV Celestial Atmosphere + Genshin Fantasy Gold Harmony) --- */
+html[data-theme="astral-nexus"] body{
+  background:linear-gradient(180deg,#060f22 0%,#0b1a36 52%,#071124 100%)!important;
+  color:#eef4fc!important;
+  font-family:"Palatino Linotype","Book Antiqua",Georgia,serif!important;
+}
+html[data-theme="astral-nexus"] .sys-frame{
+  background:#0d1a33!important;
+  border:1.5px solid rgba(216,190,133,0.48)!important;
+  border-radius:14px!important;
+  box-shadow:0 4px 18px rgba(2,6,18,0.52)!important;
+  color:#eef4fc!important;
+}
+html[data-theme="astral-nexus"] .panel-header,
+html[data-theme="astral-nexus"] .sub-sticky-head{
+  background:#0a152a!important;
+  border-bottom:1px solid rgba(216,190,133,0.28)!important;
+}
+html[data-theme="astral-nexus"] .panel-title,
+html[data-theme="astral-nexus"] .player-name,
+html[data-theme="astral-nexus"] .level-value,
+html[data-theme="astral-nexus"] h3,
+html[data-theme="astral-nexus"] h4{
+  color:#e8cf96!important;
+  text-shadow:none!important;
+  letter-spacing:.04em!important;
+}
+html[data-theme="astral-nexus"] .label-tiny,
+html[data-theme="astral-nexus"] small,
+html[data-theme="astral-nexus"] .orv-card p{
+  color:#a8bed8!important;
+}
+html[data-theme="astral-nexus"] .rank,
+html[data-theme="astral-nexus"] .streak-badge,
+html[data-theme="astral-nexus"] .orv-meta{
+  color:#7dd3fc!important;
+}
+html[data-theme="astral-nexus"] .btn-primary,
+html[data-theme="astral-nexus"] .orv-subtabs button.on{
+  background:linear-gradient(135deg,#254b7a,#1a3558)!important;
+  border:1.5px solid #d8be85!important;
+  color:#fff6dc!important;
+  font-weight:700!important;
+  box-shadow:none!important;
+}
+html[data-theme="astral-nexus"] .btn-ghost,
+html[data-theme="astral-nexus"] .orv-subtabs button{
+  background:#112340!important;
+  border:1px solid rgba(216,190,133,0.38)!important;
+  color:#dce8f7!important;
+}
+html[data-theme="astral-nexus"] .xp-track,
+html[data-theme="astral-nexus"] .prob-track,
+html[data-theme="astral-nexus"] #activeScenariosCard .asc-bar{
+  background:#071124!important;
+  border:1px solid rgba(125,211,252,0.32)!important;
+}
+html[data-theme="astral-nexus"] .xp-fill,
+html[data-theme="astral-nexus"] .prob-fill,
+html[data-theme="astral-nexus"] #activeScenariosCard .asc-bar>i{
+  background:linear-gradient(90deg,#38bdf8,#d8be85)!important;
+}
+html[data-theme="astral-nexus"] .orv-card,
+html[data-theme="astral-nexus"] .scen-card,
+html[data-theme="astral-nexus"] #activeScenariosCard,
+html[data-theme="astral-nexus"] .set-nav-card,
+html[data-theme="astral-nexus"] .item-list li{
+  background:#0f1f3a!important;
+  border:1px solid rgba(216,190,133,0.30)!important;
+  color:#eef4fc!important;
+}
+html[data-theme="astral-nexus"] .scen-card.main,
+html[data-theme="astral-nexus"] .orv-card.gold{
+  border-color:#d8be85!important;
+}
+html[data-theme="astral-nexus"] .scen-card.sub{
+  border-color:rgba(125,211,252,0.52)!important;
+}
+html[data-theme="astral-nexus"] input,
+html[data-theme="astral-nexus"] select,
+html[data-theme="astral-nexus"] textarea{
+  background:#08142b!important;
+  border:1px solid rgba(216,190,133,0.40)!important;
+  color:#eef4fc!important;
+}
+html[data-theme="astral-nexus"] dialog,
+html[data-theme="astral-nexus"] .addDlg,
+html[data-theme="astral-nexus"] #schedDlg,
+html[data-theme="astral-nexus"] #noteDlg{
+  background:#0c1830!important;
+  border:1.5px solid #d8be85!important;
+  color:#eef4fc!important;
+}
+html[data-theme="astral-nexus"] #dock{
+  background:#091326!important;
+  border:1px solid rgba(216,190,133,0.38)!important;
+  box-shadow:none!important;
+}
+html[data-theme="astral-nexus"] #dock button{
+  color:#8da6c4!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  text-shadow:none!important;
+  filter:none!important;
+}
+html[data-theme="astral-nexus"] #dock button.on{
+  color:#e8cf96!important;
+  background:transparent!important;
+  border-color:transparent!important;
+  box-shadow:none!important;
+  text-shadow:none!important;
+  filter:none!important;
+}
+html[data-theme="astral-nexus"] #notch i{
+  background:#11223f!important;
+  border:1.5px solid #d8be85!important;
+  box-shadow:none!important;
+  filter:none!important;
+}
+html[data-theme="astral-nexus"] #notch svg path{
+  fill:#091326!important;
+  stroke:rgba(216,190,133,0.38)!important;
+  filter:none!important;
+}
+html[data-theme="astral-nexus"] #offerCard{
+  background:#122544!important;
+  border:2px solid #d8be85!important;
+  color:#eef4fc!important;
+}
+html[data-theme="astral-nexus"] #offerCard h3{color:#e8cf96!important}
+html[data-theme="astral-nexus"] #qNav{border-bottom-color:rgba(216,190,133,0.30)!important}
+html[data-theme="astral-nexus"] #qNav button{color:#8da6c4!important}
+html[data-theme="astral-nexus"] #qNav button.on{color:#e8cf96!important;text-shadow:none!important}
+html[data-theme="astral-nexus"] #qLine{background:#d8be85!important;box-shadow:none!important}
+
+
+/* === PHASE 8: PERFORMANCE OPTIMIZATION (ANDROID + DARK THEME SMOOTHNESS) === */
+.sys-frame,
+#activeScenariosCard,
+.scen-card,
+#dock{
+  contain:layout style;
+}
+/* Replace expensive backdrop-filter blurs on scrolling overlays with clean fills */
+#topHudStrip,
+#orvCeremony,
+.sub-sticky-head{
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+}
+/* Reduce continuous idle GPU animations on static Bonus Quest & Probability bars */
+html[data-theme="constellation-dark"] #offerCard,
+html[data-theme="constellation-light"] #offerCard,
+.prob-wrap.strained .prob-fill{
+  animation:none!important;
+}
+
+
+/* === SCROLL PERFORMANCE PATCH (v59) — ANDROID 60FPS SMOOTHNESS === */
+body{
+  background-attachment:scroll!important;
+}
+.sys-frame{
+  box-shadow:0 2px 10px rgba(0,0,0,0.28)!important;
+}
+html[data-theme="constellation-dark"] .sys-frame{
+  box-shadow:0 2px 10px rgba(0,0,0,0.36)!important;
+}
+html[data-theme="constellation-light"] .sys-frame{
+  box-shadow:0 2px 8px rgba(68,51,32,0.12)!important;
+}
+html[data-theme="astral-nexus"] .sys-frame{
+  box-shadow:0 2px 10px rgba(2,6,18,0.36)!important;
+}
+#topHudStrip,
+#dock,
+#ball{
+  will-change:transform;
+  transform:translateZ(0);
+}
+#ball{
+  box-shadow:0 3px 12px rgba(0,0,0,0.42)!important;
+}
+/* Ensure dedicated Quests tab (#tab-todos) renders cleanly with proper top spacing */
+body[data-page=menu] #tab-todos.active{
+  display:block!important;
+}
+body[data-page=home] #tab-todos{
+  display:none!important;
+}
+
 </style>
 
 <script id="sys-v56-engine">
@@ -6448,13 +6643,18 @@ html[data-theme="constellation-dark"] #notch svg path{
       }).join("") : `<div class="asc-sub">No active Scenarios. Open Star Stream to create a Main Scenario or generate a Sub-Scenario.</div>`}
     `;
     const openStarStreamScenarios = () => {
-      const orvTab = document.querySelector('[data-tab="orv"]') || document.getElementById("orvOpenBtn");
-      if(orvTab) orvTab.click();
-      setTimeout(()=>{
-        const sb = document.querySelector('.orv-subtabs button[data-pane="scenarios"]');
-        if(sb) sb.click();
-        renderUnifiedScenariosPane();
-      }, 60);
+      if(typeof window.openOrvTab === "function"){
+        window.openOrvTab("scenarios");
+      } else {
+        document.body.dataset.page = "user";
+        document.body.dataset.sub = "orv";
+        document.querySelectorAll(".tab-panel").forEach(p=>p.classList.remove("active"));
+        const t = document.getElementById("tab-orv"); if(t) t.classList.add("active");
+      }
+      document.querySelectorAll("#dock button").forEach(b=>b.classList.toggle("on", b.dataset.k==="user"));
+      document.querySelectorAll("#subNav button").forEach(b=>b.classList.toggle("on", b.dataset.k==="orv"));
+      setTimeout(renderUnifiedScenariosPane, 20);
+      window.scrollTo({ top: 0, behavior: "smooth" });
     };
     const allBtn = document.getElementById("ascOpenAllBtn");
     if(allBtn) allBtn.onclick = openStarStreamScenarios;
@@ -6474,7 +6674,7 @@ html[data-theme="constellation-dark"] #notch svg path{
     if(!pane) return;
     // Only render when Star Stream's Scenarios tab is active
     const activeTab = document.querySelector('.orv-subtabs button.on');
-    if(activeTab && activeTab.dataset.pane !== "scenarios") return;
+    if(activeTab && (activeTab.dataset.p || activeTab.dataset.pane) !== "scenarios") return;
 
     evaluateScenarios();
     const today = localDateStr(new Date());
@@ -6643,7 +6843,7 @@ html[data-theme="constellation-dark"] #notch svg path{
 
   // Intercept Scenarios sub-tab click inside Star Stream so it always renders the unified UI
   document.addEventListener("click", e => {
-    const btn = e.target.closest('.orv-subtabs button[data-pane="scenarios"]');
+    const btn = e.target.closest('.orv-subtabs button[data-p="scenarios"], .orv-subtabs button[data-pane="scenarios"]');
     if(btn) setTimeout(renderUnifiedScenariosPane, 20);
   });
 
@@ -6682,6 +6882,164 @@ html[data-theme="constellation-dark"] #notch svg path{
     runRecurringCatchUp(new Date());
     evaluateScenarios();
   }, 60000);
+})();
+</script>
+
+
+<script id="sys-v58-log-and-links">
+(function(){
+  "use strict";
+
+  // ---------------------------------------------------------------------------
+  // PHASE 6: Unified Activity Log inside existing Settings -> Logs (#set-logs)
+  // ---------------------------------------------------------------------------
+  function ensureLogs(){
+    if(!Array.isArray(state.eventLogs)) state.eventLogs = [];
+  }
+  function addLog(category, message, dedupeKey){
+    ensureLogs();
+    if(dedupeKey && state.eventLogs.some(l => l.k === dedupeKey)) return false;
+    state.eventLogs.unshift({
+      id: "lg_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2,5),
+      k: dedupeKey || "",
+      cat: category || "System",
+      msg: String(message || ""),
+      ts: Date.now()
+    });
+    if(state.eventLogs.length > 250) state.eventLogs.length = 250;
+    if(typeof saveState === "function") saveState();
+    return true;
+  }
+  window.SystemLog = { add: addLog, list: () => (ensureLogs(), state.eventLogs) };
+
+  function fmtTime(ts){
+    try { return new Date(ts).toLocaleString([], { month:"short", day:"numeric", hour:"2-digit", minute:"2-digit" }); }
+    catch { return ""; }
+  }
+
+  function renderActivityLogsPanel(){
+    const host = document.getElementById("set-logs");
+    if(!host) return;
+    let box = document.getElementById("v58ActivityLogs");
+    if(!box){
+      box = document.createElement("div");
+      box.id = "v58ActivityLogs";
+      box.style.margin = "10px 0 14px";
+      const head = host.querySelector(".sub-sticky-head");
+      if(head) head.after(box);
+      else host.prepend(box);
+    }
+    ensureLogs();
+    const filter = window._logFilter || "All";
+    const cats = ["All", "Recurring", "Scenario", "Objective", "Reward", "Migration"];
+    const rows = state.eventLogs.filter(l => filter === "All" || l.cat === filter).slice(0, 60);
+    box.innerHTML = `
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px">
+        <strong style="font-size:12.5px;letter-spacing:.08em;text-transform:uppercase">Activity History (${state.eventLogs.length})</strong>
+        <button type="button" class="btn-ghost" id="v58ClearLogsBtn" style="padding:4px 9px;min-height:28px;font-size:11px">Clear</button>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px">
+        ${cats.map(c=>`<button type="button" class="btn-ghost${filter===c?" on":""}" data-lf="${c}" style="padding:3px 8px;min-height:26px;font-size:10.5px${filter===c?";font-weight:700;text-decoration:underline":""}">${c}</button>`).join("")}
+      </div>
+      <div style="max-height:260px;overflow:auto;border:1px solid var(--k15,rgba(255,255,255,0.14));border-radius:10px;padding:6px 10px">
+        ${rows.length ? rows.map(l => `<div style="padding:6px 0;border-bottom:1px solid var(--k15,rgba(255,255,255,0.08));font-size:12px">
+          <div style="display:flex;justify-content:space-between;gap:8px"><b>${l.cat}</b><small style="opacity:.75">${fmtTime(l.ts)}</small></div>
+          <div style="margin-top:2px">${l.msg}</div>
+        </div>`).join("") : `<div style="padding:10px 0;font-size:12px;opacity:.75">No activity recorded yet for "${filter}".</div>`}
+      </div>
+    `;
+    box.querySelectorAll("[data-lf]").forEach(b=>b.onclick=()=>{ window._logFilter=b.dataset.lf; renderActivityLogsPanel(); });
+    const clr = document.getElementById("v58ClearLogsBtn");
+    if(clr) clr.onclick = () => { state.eventLogs = []; saveState(); renderActivityLogsPanel(); };
+  }
+
+  document.addEventListener("click", e => {
+    if(e.target.closest("#logsNav")) setTimeout(renderActivityLogsPanel, 20);
+  });
+
+  // ---------------------------------------------------------------------------
+  // Hook important lifecycle events into SystemLog (no routine background noise)
+  // ---------------------------------------------------------------------------
+  if(window.RecurringEngine){
+    const _rc = window.RecurringEngine.runCatchUp;
+    window.RecurringEngine.runCatchUp = function(nowDate){
+      const out = _rc.apply(this, arguments);
+      if(out && out.generated > 0) addLog("Recurring", `Generated ${out.generated} due recurring task occurrence(s).`, "recgen:" + new Date().toDateString() + ":" + out.generated);
+      if(out && out.missedCount > 0) addLog("Recurring", `${out.missedCount} overdue recurring occurrence(s) marked missed; penalty applied once.`, "recmiss:" + new Date().toDateString() + ":" + out.missedCount);
+      return out;
+    };
+    const _rcComp = window.RecurringEngine.recordCompletion;
+    window.RecurringEngine.recordCompletion = function(sid, dateIso){
+      const out = _rcComp.apply(this, arguments);
+      const sch = (state.recurringSchedules||[]).find(s=>s.id===sid);
+      addLog("Recurring", `Completed occurrence of "${sch?sch.title:"Recurring task"}" (${dateIso||"today"}).`, "reccomp:"+sid+":"+(dateIso||""));
+      return out;
+    };
+    const _p = window.RecurringEngine.pause;
+    window.RecurringEngine.pause = function(sid){
+      const sch = (state.recurringSchedules||[]).find(s=>s.id===sid);
+      const out = _p.apply(this, arguments);
+      if(sch) addLog("Recurring", `${sch.status==="paused"?"Paused":"Resumed"} schedule "${sch.title}".`);
+      return out;
+    };
+    const _e = window.RecurringEngine.end;
+    window.RecurringEngine.end = function(sid){
+      const sch = (state.recurringSchedules||[]).find(s=>s.id===sid);
+      const out = _e.apply(this, arguments);
+      if(sch) addLog("Recurring", `Ended schedule "${sch.title}".`);
+      return out;
+    };
+  }
+
+  if(window.ScenarioSystem){
+    // Connect newly generated Sub-Scenarios to an active parent Main Scenario (Phase 5.2)
+    const _gen = window.ScenarioSystem.generateSubScenario;
+    window.ScenarioSystem.generateSubScenario = function(){
+      const sc = _gen.apply(this, arguments);
+      if(sc){
+        const parent = (state.scenarios||[]).find(s => s.type === "main" && s.status === "active");
+        if(parent){
+          sc.parentId = parent.id;
+          sc.parentTitle = parent.title;
+          sc.desc = `Sub-Scenario linked to Main Scenario: ${parent.title}`;
+          if(typeof saveState === "function") saveState();
+        }
+        addLog("Scenario", `Generated Sub-Scenario "${sc.title}"${parent ? ` (linked to "${parent.title}")` : ""}.`, "subgen:" + sc.id);
+      }
+      return sc;
+    };
+    const _clr = window.ScenarioSystem.clearScenario;
+    window.ScenarioSystem.clearScenario = function(id){
+      const sc = (state.scenarios||[]).find(s=>s.id===id);
+      const ok = _clr.apply(this, arguments);
+      if(ok && sc){
+        addLog("Scenario", `Cleared ${sc.type==="sub"?"Sub-Scenario":"Main Scenario"} "${sc.title}".`, "scclr:"+id);
+        addLog("Reward", `+${sc.xp||0} XP / +${sc.gold||0} Gold earned for clearing "${sc.title}".`, "scrwd:"+id);
+      }
+      return ok;
+    };
+    const _dis = window.ScenarioSystem.dismissSubScenario;
+    window.ScenarioSystem.dismissSubScenario = function(id){
+      const sc = (state.scenarios||[]).find(s=>s.id===id);
+      const out = _dis.apply(this, arguments);
+      if(sc) addLog("Scenario", `Dismissed Sub-Scenario "${sc.title}".`, "scdis:"+id);
+      return out;
+    };
+  }
+
+  // Expose unified Scenario pane renderer globally for openOrvTab hook
+  window.renderUnifiedScenariosPane = window.renderUnifiedScenariosPane || function(){
+    const btn = document.querySelector('#orvSubtabs button[data-p="scenarios"]');
+    if(btn) btn.click();
+  };
+
+  // Log Gate -> Scenario migration outcome once if migrated items exist
+  if((state.schemaVersion || 0) >= 3 && (state.scenarios||[]).some(s=>s.migratedFrom)){
+    const cnt = (state.scenarios||[]).filter(s=>s.migratedFrom).length;
+    addLog("Migration", `Migrated ${cnt} legacy Gate/Scenario record(s) into unified Scenarios.`, "mig_v3_done");
+  }
+
+  renderActivityLogsPanel();
 })();
 </script>
 
