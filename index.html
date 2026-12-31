@@ -2691,7 +2691,7 @@ let busy=false,timer=0;const queue=[];
 window.checkAchievements=function(){
   if(busy)return;busy=true;
   try{scan();const got=state.achievementsUnlocked||(state.achievementsUnlocked={});
-    DATA.forEach(a=>{if(got[a.id]||(a.key==="got"?Object.keys(got).length:L()[a.key]||0)<a.goal)return;got[a.id]=Date.now();if(a.title){const ut=state.unlockedTitles||(state.unlockedTitles=[]);if(!ut.includes(a.title))ut.push(a.title);}grantRewards(a.xp,a.gold);queue.push(a);});
+    DATA.forEach(a=>{if(got[a.id]||(a.key==="got"?Object.keys(got).length:L()[a.key]||0)<a.goal)return;got[a.id]=Date.now();if(a.title){const ut=state.unlockedTitles||(state.unlockedTitles=[]);if(!ut.includes(a.title)){ut.push(a.title);if(typeof window.playOrvCeremony==="function")setTimeout(()=>window.playOrvCeremony({kind:"TITLE ACQUIRED",title:a.title,subtitle:`Unlocked via: ${a.name}`,lore:a.lore,detail:a.cond,accent:"#f2cc72"}),120);}}grantRewards(a.xp,a.gold);queue.push(a);});
     syncHudAndLevel();
     saveState();}finally{busy=false;}
   draw();if(window.drawTitles)window.drawTitles();next();
@@ -3636,7 +3636,13 @@ syncHudAndLevel();
 body[data-page=user][data-sub=orv] #tab-orv{display:block!important}
 #tab-orv{display:none}
 #tab-orv{overflow-x:hidden;box-sizing:border-box;max-width:100%}
-#tab-orv .sub-sticky-head{flex-wrap:wrap;gap:6px}
+#tab-orv .sub-sticky-head{
+  display:flex;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:10px;
+  padding:10px 12px;margin-bottom:10px;border-radius:10px;
+  background:rgba(8,18,34,0.92);border:1px solid rgba(56,189,248,0.28);
+}
+#tab-orv .sub-sticky-head .panel-title{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tab-orv .sub-sticky-head .label-tiny{white-space:nowrap;flex-shrink:0}
 #tab-orv input,#tab-orv select{width:100%;max-width:100%;box-sizing:border-box;min-width:0}
 .orv-subtabs{
   display:flex;flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;
@@ -3771,11 +3777,71 @@ function ensureOrv(){
 }
 
 const SPONSORS=[
-  {id:"golden",name:"Prisoner of the Golden Headband",buff:"+15% XP on Fitness / Vitality quests",short:"+15% Vitality XP",lore:"“A restless sage watches every rep and every mile with a crooked grin.”",match:/fit|vital|step|walk|run|gym|work ?out|exercise|health/i,pct:0.15},
-  {id:"uriel",name:"Demon-like Judge of Fire",buff:"+15% XP on Habits & Discipline quests",short:"+15% Discipline XP",lore:"“White wings tremble whenever you keep a promise to yourself.”",match:/habit|daily|discipline|tidy|home|routine|clean|morning/i,pct:0.15},
-  {id:"plotter",name:"Secretive Plotter",buff:"+15% XP on Focus, Study & Intellect quests",short:"+15% Focus/Study XP",lore:"“Every quiet hour of deep thought redraws the board ten moves ahead.”",match:/focus|study|learn|read|code|intellect|calm|plan|journal/i,pct:0.15},
-  {id:"dragon",name:"Abyssal Black Flame Dragon",buff:"+15% XP on High-priority quests & Gates",short:"+15% Gate/High XP",lore:"“Even trivial deadlines burn brighter when framed as war.”",match:/gate|high|boss|project|work|exec/i,pct:0.15},
-  {id:"queen",name:"Queen of the Darkest Spring",buff:"+10% XP on all quests + extra Coin chance",short:"+10% All XP",lore:"“Steadiness outlasts spectacle; she rewards the long winter.”",match:/.*/,pct:0.10}
+  {
+    id:"golden",
+    name:"Prisoner of the Golden Headband",
+    epithet:"Sage of the Endless Pilgrimage",
+    buff:"+15% XP on Fitness / Vitality quests",
+    short:"+15% Vitality XP",
+    lore:"“A restless sage watches every rep and every mile with a crooked grin.”",
+    match:/fit|vital|step|walk|run|gym|work ?out|exercise|health/i,
+    pct:0.15,
+    banner:"linear-gradient(135deg,#2c1e0a 0%,#171007 60%,#3b280d 100%)",
+    accent:"#f2cc72",
+    svg:`<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="32" r="24" stroke-opacity=".35"/><circle cx="32" cy="32" r="18" stroke-dasharray="3 4" stroke-opacity=".5"/><path d="M18 36c0-8 6-14 14-14s14 6 14 14"/><path d="M16 36c4-3 8-2 11 1 3 3 7 3 10 0 3-3 7-4 11-1"/><circle cx="32" cy="14" r="3" fill="currentColor" stroke="none"/><path d="M32 6v4M24 10l2 3M40 10l-2 3"/></svg>`
+  },
+  {
+    id:"uriel",
+    name:"Radiant Judge of the Sacred Flame",
+    epithet:"Seraph of Unbroken Vows",
+    buff:"+15% XP on Habits & Discipline quests",
+    short:"+15% Discipline XP",
+    lore:"“White wings tremble whenever you keep a quiet promise to yourself.”",
+    match:/habit|daily|discipline|tidy|home|routine|clean|morning/i,
+    pct:0.15,
+    banner:"linear-gradient(135deg,#331612 0%,#180b09 60%,#472116 100%)",
+    accent:"#f5b97f",
+    svg:`<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="32" r="24" stroke-opacity=".35"/><path d="M32 14c4 7 9 11 9 18a9 9 0 1 1-18 0c0-7 5-11 9-18z"/><path d="M10 26c6 0 11 3 13 9M54 26c-6 0-11 3-13 9"/><path d="M13 34c5 0 9 2 11 6M51 34c-5 0-9 2-11 6"/><circle cx="32" cy="33" r="3" fill="currentColor" stroke="none"/></svg>`
+  },
+  {
+    id:"plotter",
+    name:"Secretive Plotter",
+    epithet:"Archivist of the Outer Horizon",
+    buff:"+15% XP on Focus, Study & Intellect quests",
+    short:"+15% Focus/Study XP",
+    lore:"“Every quiet hour of deep thought redraws the board ten moves ahead.”",
+    match:/focus|study|learn|read|code|intellect|calm|plan|journal/i,
+    pct:0.15,
+    banner:"linear-gradient(135deg,#181729 0%,#0c0c16 60%,#25233e 100%)",
+    accent:"#dcd2b3",
+    svg:`<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="32" r="24" stroke-opacity=".35"/><path d="M10 32s8-12 22-12 22 12 22 12-8 12-22 12-22-12-22-12z"/><circle cx="32" cy="32" r="6"/><circle cx="32" cy="32" r="2" fill="currentColor" stroke="none"/><path d="M32 6v6M32 52v6M6 32h4M54 32h4"/></svg>`
+  },
+  {
+    id:"dragon",
+    name:"Sovereign of the Obsidian Comet",
+    epithet:"Monarch of Starfall Trials",
+    buff:"+15% XP on High-priority quests & Gates",
+    short:"+15% Gate/High XP",
+    lore:"“Even towering deadlines yield when faced as a decisive chapter.”",
+    match:/gate|high|boss|project|work|exec/i,
+    pct:0.15,
+    banner:"linear-gradient(135deg,#221528 0%,#100a14 60%,#331d3b 100%)",
+    accent:"#e4c79c",
+    svg:`<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="32" r="24" stroke-opacity=".35"/><path d="M32 10l5 15 15 5-15 5-5 15-5-15-15-5 15-5z"/><path d="M14 50l10-10M50 14L40 24"/><circle cx="32" cy="30" r="2.5" fill="currentColor" stroke="none"/></svg>`
+  },
+  {
+    id:"queen",
+    name:"Queen of the Darkest Spring",
+    epithet:"Warden of the Long Bloom",
+    buff:"+10% XP on all quests + extra Coin chance",
+    short:"+10% All XP",
+    lore:"“Steadiness outlasts spectacle; she rewards the patient winter.”",
+    match:/.*/,
+    pct:0.10,
+    banner:"linear-gradient(135deg,#172420 0%,#0b1210 60%,#23352f 100%)",
+    accent:"#d6c89a",
+    svg:`<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="32" r="24" stroke-opacity=".35"/><path d="M32 16c-5 8-5 16 0 24 5-8 5-16 0-24z"/><path d="M32 40c-9-2-15-8-16-16 8 1 14 7 16 16z"/><path d="M32 40c9-2 15-8 16-16-8 1-14 7-16 16z"/><path d="M22 46h20M27 50h10"/><circle cx="32" cy="11" r="2" fill="currentColor" stroke="none"/></svg>`
+  }
 ];
 
 const FABLES=[
@@ -3870,18 +3936,41 @@ if(typeof window.grantRewards==="function" && !window._orvGrantHooked){
   };
 }
 
-function showOrvGoldPopup(title,desc,reward){
-  if(typeof window.orvShow==="function"){
-    window.orvShow(title,desc,reward);return;
-  }
+const _orvExtraQueue=[];
+function _flushOrvExtra(){
   const dlg=document.getElementById("orvDlg");
-  if(dlg){
-    const ti=dlg.querySelector("#orvTitle"),ds=dlg.querySelector("#orvDesc"),rw=dlg.querySelector("#orvReward");
-    if(ti)ti.textContent=title;if(ds)ds.textContent=desc;if(rw)rw.textContent=reward||"";
-    if(!dlg.open)dlg.showModal();
-  }else if(typeof notify==="function"){
-    notify(`${title}: ${desc}`);
+  if(!dlg||dlg.open||!_orvExtraQueue.length)return;
+  if(document.querySelector("dialog[open]")){setTimeout(_flushOrvExtra,700);return;}
+  const item=_orvExtraQueue.shift();
+  const body=dlg.querySelector("#orvBody");
+  if(body){
+    body.innerHTML=`
+      <p class="orvTag">${esc(item.tag||"[Star Stream Notification]")}</p>
+      <h3 style="margin:6px 0 8px;color:#f5d061">${esc(item.title)}</h3>
+      ${item.badge?`<span class="pill">${esc(item.badge)}</span>`:""}
+      ${item.cond?`<p style="margin:10px 0 6px">The incarnation has satisfied the condition: <b>${esc(item.cond)}</b>.</p>`:""}
+      ${item.lore?`<p style="margin:8px 0;font-style:italic;color:#fde68a;border-left:2px solid rgba(245,208,97,0.6);padding-left:10px">${esc(item.lore)}</p>`:""}
+      ${item.reward?`<p style="margin:10px 0 0;color:#f5d061;font-weight:700">${esc(item.reward)}</p>`:""}`;
   }
+  dlg.showModal();
+  window.sfx&&sfx("popup");
+}
+const _origOrvDlgClose=document.getElementById("orvDlg");
+if(_origOrvDlgClose&&!_origOrvDlgClose._extraBound){
+  _origOrvDlgClose._extraBound=true;
+  _origOrvDlgClose.addEventListener("close",()=>setTimeout(_flushOrvExtra,380));
+}
+function showOrvGoldPopup(title,lore,reward,opts){
+  const o=opts||{};
+  _orvExtraQueue.push({
+    tag:o.tag||"[Star Stream Notification]",
+    title,
+    badge:o.badge||"",
+    cond:o.cond||"",
+    lore:lore||"",
+    reward:reward||""
+  });
+  _flushOrvExtra();
 }
 
 function unlockHidden(id){
@@ -3894,7 +3983,7 @@ function unlockHidden(id){
   state.gold=(state.gold||0)+h.coins;
   if(typeof syncHudAndLevel==="function")syncHudAndLevel();
   saveState();
-  showOrvGoldPopup(`Hidden Scenario Cleared: ${h.name}`, h.lore, `+${h.xp} XP · +${h.coins} ${curUnit()}`);
+  showOrvGoldPopup(h.name, h.lore, `+${h.xp} XP · +${h.coins} ${curUnit()}`, {tag:"[Hidden Scenario Cleared]", badge:"Secret", cond:h.trigger});
 }
 
 function checkFablesAndHidden(){
@@ -3904,7 +3993,7 @@ function checkFablesAndHidden(){
     if(!o.fables.includes(f.id) && f.check()){
       o.fables.push(f.id);
       changed=true;
-      if(typeof notify==="function")notify(`★ FABLE ACQUIRED: ${f.name}`);
+      showOrvGoldPopup(f.name, f.lore, "Equip in Star Stream → Fables for +5% XP", {tag:"[Fable Recorded in the Star Stream]", badge:"Fable", cond:f.cond});
     }
   });
   // Unbroken Dawn check
@@ -4005,6 +4094,14 @@ function syncOrvHomeBar(){
 }
 
 // --- Star Stream Tab Renderers ---
+// Mount #tab-orv inside .app-shell (matching #tab-titles so it fills full width below #subNav)
+const _appShell=document.querySelector(".app-shell");
+const _orvSec=document.getElementById("tab-orv");
+if(_appShell && _orvSec && _orvSec.parentElement!==_appShell){
+  const _tp=document.getElementById("tab-titles");
+  if(_tp && _tp.parentElement===_appShell)_tp.after(_orvSec);
+  else _appShell.appendChild(_orvSec);
+}
 let activeOrvPane="sponsor";
 window.openOrvTab=(pane)=>{
   if(pane)activeOrvPane=pane;
@@ -4045,11 +4142,20 @@ function renderOrvPane(){
       </div>`+
       SPONSORS.map(sp=>{
         const on=o.sponsor===sp.id;
-        return `<div class="orv-card${on?" gold":""}">
-          <h4>${esc(sp.name)}<span>${on?"CONTRACTED":""}</span></h4>
-          <p>${esc(sp.buff)}</p>
-          <div class="orv-lore">${esc(sp.lore)}</div>
-          <div class="orv-actions"><button type="button" class="${on?"btn-ghost":"btn-primary"}" data-sponsor="${sp.id}">${on?"Release Sponsor":"Sign Contract"}</button></div>
+        return `<div class="const-card${on?" contracted":""}" style="border-color:${on?sp.accent:"rgba(212,180,117,0.38)"}">
+          <div class="const-banner" style="background:${sp.banner};color:${sp.accent}">
+            <div class="const-emblem">${sp.svg}</div>
+            <div class="const-btext">
+              <div class="const-epithet">${esc(sp.epithet)}</div>
+              <div class="const-name">${esc(sp.name)}</div>
+            </div>
+            ${on?`<span class="const-seal">CONTRACTED</span>`:""}
+          </div>
+          <div class="const-body">
+            <p class="const-buff">◈ ${esc(sp.buff)}</p>
+            <div class="orv-lore">${esc(sp.lore)}</div>
+            <div class="orv-actions"><button type="button" class="${on?"btn-ghost":"btn-primary"}" data-sponsor="${sp.id}">${on?"Release Sponsor":"Sign Contract"}</button></div>
+          </div>
         </div>`;
       }).join("");
     document.getElementById("toggleCoinsBtn").onclick=()=>{
@@ -4057,11 +4163,23 @@ function renderOrvPane(){
     };
     box.querySelectorAll("[data-sponsor]").forEach(b=>b.onclick=()=>{
       const id=b.dataset.sponsor;
-      o.sponsor=o.sponsor===id?null:id;
+      const signing=o.sponsor!==id;
+      o.sponsor=signing?id:null;
       saveState();syncOrvHomeBar();renderOrvPane();
-      if(o.sponsor && typeof notify==="function"){
-        const sp=SPONSORS.find(x=>x.id===o.sponsor);
-        notify(`[Sponsor] ${sp.name} observes your channel.`);
+      if(signing){
+        const sp=SPONSORS.find(x=>x.id===id);
+        if(typeof window.playOrvCeremony==="function"){
+          window.playOrvCeremony({
+            kind:"CONTRACT SEALED",
+            title:sp.name,
+            subtitle:sp.epithet,
+            lore:sp.lore,
+            detail:sp.buff,
+            accent:sp.accent,
+            svg:sp.svg
+          });
+        }
+        if(typeof notify==="function")notify(`[Sponsor] ${sp.name} observes your channel.`);
       }
     });
     return;
@@ -4118,7 +4236,7 @@ function renderOrvPane(){
     if(document.getElementById("subDoneBtn"))document.getElementById("subDoneBtn").onclick=()=>{
       const s=o.subScenario;o.subScenario=null;
       grantRewards(s.xp,s.coins,"Execution");
-      showOrvGoldPopup("Sub-Scenario Cleared",s.title,`+${s.xp} XP · +${s.coins} ${curUnit()}`);
+      showOrvGoldPopup(s.title, "“A brief divergence resolved cleanly—the channel murmurs its approval.”", `+${s.xp} XP · +${s.coins} ${curUnit()}`, {tag:"[Sub-Scenario Cleared]", badge:"Scenario", cond:"Bonus daily objective completed"});
       saveState();syncOrvHomeBar();renderOrvPane();
     };
     if(document.getElementById("subDropBtn"))document.getElementById("subDropBtn").onclick=()=>{o.subScenario=null;saveState();renderOrvPane();};
@@ -4132,7 +4250,7 @@ function renderOrvPane(){
     box.querySelectorAll("[data-msdone]").forEach(b=>b.onclick=()=>{
       const m=o.mainScenarios[+b.dataset.msdone];if(!m||m.done)return;
       m.done=true;grantRewards(m.xp,m.coins,"Gate");
-      showOrvGoldPopup("Main Scenario Cleared!",m.title,`+${m.xp} XP · +${m.coins} ${curUnit()}`);
+      showOrvGoldPopup(m.title, "“The weight of the chapter lifts; the constellations record your name in gold ink.”", `+${m.xp} XP · +${m.coins} ${curUnit()}`, {tag:"[Main Scenario Cleared!]", badge:"Major", cond:"Target milestone achieved before closing"});
       saveState();syncOrvHomeBar();renderOrvPane();
     });
     box.querySelectorAll("[data-msdel]").forEach(b=>b.onclick=()=>{
@@ -4178,7 +4296,7 @@ function renderOrvPane(){
       state.gold-=25;
       const scored=open.map(t=>({t,rate:(t.tier==="high"?60:t.tier==="low"?15:30)/Math.max(5,t.mins||25)})).sort((a,b)=>b.rate-a.rate)[0];
       saveState();if(typeof syncHudAndLevel==="function")syncHudAndLevel();renderOrvPane();
-      showOrvGoldPopup("Omniscient Reader's Viewpoint",`Best quest right now:\n${scored.t.text}`,`${scored.rate.toFixed(1)} XP/min`);
+      showOrvGoldPopup(scored.t.text, "“Between all open threads, this single page returns the highest yield for the minutes you spend.”", `${scored.rate.toFixed(1)} XP/min`, {tag:"[Stigma: Omniscient Reader's Viewpoint]", badge:"Insight", cond:"Highest XP-per-minute open quest"});
     };
     const wl=document.getElementById("stWall");
     if(wl)wl.onclick=()=>{
@@ -4496,6 +4614,8 @@ html[data-theme="solo"] #topHudStrip{background:linear-gradient(180deg,rgba(8,3,
 (()=>{
 const THEMES=[
   {id:"default",name:"Default System",desc:"Classic obsidian & cyan HUD",sw:["#061426","#00f0ff","#38bdf8"]},
+  {id:"constellation-dark",name:"Constellation (Dark)",desc:"Tarot astrolabe, gold filigree & serif UI",sw:["#120e0a","#d4b475","#f7e8be"]},
+  {id:"constellation-light",name:"Constellation (Light)",desc:"Antique parchment, brass & emerald ink",sw:["#f7f2e8","#8c6d3b","#2f7d69"]},
   {id:"genshin",name:"Genshin Impact",desc:"Celestial navy & antique gold",sw:["#16213c","#d3bc8e","#6bd3c7"]},
   {id:"orv",name:"Omniscient Reader",desc:"Star Stream blue-white hologram",sw:["#051936","#7dd3fc","#f5d061"]},
   {id:"solo",name:"Solo Leveling",desc:"Shadow Monarch abyssal violet",sw:["#0b0518","#a855f7","#818cf8"]}
@@ -4522,7 +4642,7 @@ const setCard=document.getElementById("setCard");
 if(setList && setCard && !document.getElementById("set-themes")){
   const btn=document.createElement("button");
   btn.type="button";btn.className="set-nav-card";btn.dataset.sv="themes";
-  btn.innerHTML='<div><b>Visual Themes</b><small>Default, Genshin Impact, ORV & Solo Leveling</small></div><span class="chev" aria-hidden="true">›</span>';
+  btn.innerHTML='<div><b>Visual Themes</b><small>Default, Constellation (Dark/Light), Genshin, ORV & Solo</small></div><span class="chev" aria-hidden="true">›</span>';
   setList.prepend(btn);
 
   const view=document.createElement("div");
@@ -4566,6 +4686,684 @@ if(setList && setCard && !document.getElementById("set-themes")){
 }
 })();
 </script>
+
+
+<!-- ================= CONSTELLATION THEME (DARK & LIGHT) — FULL UI REDESIGN ================= -->
+<style>
+/* Corner Art-Deco filigree SVG masks (inspired by tarot & astrolabe references) */
+:root{
+  --c-filigree-gold: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Cpath d='M1 27V7L7 1h20M1 13h6v-6M5 23V9l4-4h14' fill='none' stroke='%23d4b475' stroke-width='1.35'/%3E%3Ccircle cx='7' cy='7' r='1.8' fill='%23d4b475'/%3E%3C/svg%3E");
+  --c-filigree-ink: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Cpath d='M1 27V7L7 1h20M1 13h6v-6M5 23V9l4-4h14' fill='none' stroke='%238c6d3b' stroke-width='1.35'/%3E%3Ccircle cx='7' cy='7' r='1.8' fill='%238c6d3b'/%3E%3C/svg%3E");
+}
+
+/* ---------- CONSTELLATION DARK (Tarot / Astrolabe / Espresso-Obsidian & Champagne Gold) ---------- */
+html[data-theme="constellation-dark"] body{
+  font-family:"Palatino Linotype","Book Antiqua",Georgia,serif!important;
+  background:
+    radial-gradient(circle at 50% 22%,rgba(212,180,117,0.12) 0,rgba(212,180,117,0.03) 26%,transparent 52%),
+    radial-gradient(circle at 50% 22%,transparent 168px,rgba(212,180,117,0.14) 169px,transparent 171px),
+    radial-gradient(circle at 50% 22%,transparent 230px,rgba(212,180,117,0.09) 231px,transparent 233px),
+    radial-gradient(1.5px 1.5px at 18% 14%,rgba(245,222,163,0.7),transparent),
+    radial-gradient(1px 1px at 78% 28%,rgba(245,222,163,0.55),transparent),
+    radial-gradient(1.5px 1.5px at 64% 68%,rgba(245,222,163,0.45),transparent),
+    radial-gradient(1px 1px at 26% 74%,rgba(245,222,163,0.5),transparent),
+    linear-gradient(180deg,#120e0a 0%,#0b0806 58%,#090604 100%) fixed!important;
+  color:#f0e6d2!important;
+}
+html[data-theme="constellation-dark"] .sys-frame{
+  position:relative!important;
+  background:linear-gradient(180deg,rgba(26,20,15,0.94),rgba(16,12,9,0.96))!important;
+  border:1px solid rgba(212,180,117,0.52)!important;
+  border-radius:16px!important;
+  box-shadow:0 10px 34px rgba(0,0,0,0.65),inset 0 0 0 1px rgba(212,180,117,0.12),inset 0 0 28px rgba(212,180,117,0.05)!important;
+}
+html[data-theme="constellation-dark"] .sys-frame::before,
+html[data-theme="constellation-dark"] .sys-frame::after{
+  content:""!important;position:absolute!important;width:24px!important;height:24px!important;
+  background-image:var(--c-filigree-gold)!important;background-size:contain!important;background-repeat:no-repeat!important;
+  pointer-events:none!important;opacity:.88!important;
+}
+html[data-theme="constellation-dark"] .sys-frame::before{top:5px!important;left:5px!important;border:none!important}
+html[data-theme="constellation-dark"] .sys-frame::after{bottom:5px!important;right:5px!important;transform:rotate(180deg)!important;border:none!important}
+html[data-theme="constellation-dark"] .panel-header,
+html[data-theme="constellation-dark"] .sub-sticky-head{
+  border-bottom:1px solid rgba(212,180,117,0.34)!important;
+  position:relative;
+}
+html[data-theme="constellation-dark"] .panel-title,
+html[data-theme="constellation-dark"] .player-name,
+html[data-theme="constellation-dark"] .level-value,
+html[data-theme="constellation-dark"] h3,
+html[data-theme="constellation-dark"] h4{
+  font-family:"Palatino Linotype","Book Antiqua",Georgia,serif!important;
+  color:#e8cf96!important;letter-spacing:.06em!important;text-shadow:0 0 12px rgba(212,180,117,0.22)!important;
+}
+html[data-theme="constellation-dark"] .btn-primary{
+  background:linear-gradient(135deg,#e2c789,#a68446)!important;
+  color:#171108!important;border:1px solid #f2dfb3!important;border-radius:999px!important;
+  font-weight:700!important;letter-spacing:.04em!important;
+  box-shadow:0 0 14px rgba(212,180,117,0.28)!important;
+}
+html[data-theme="constellation-dark"] .btn-ghost{
+  background:rgba(32,25,18,0.8)!important;border:1px solid rgba(212,180,117,0.42)!important;
+  color:#e5d2a7!important;border-radius:999px!important;
+}
+html[data-theme="constellation-dark"] .xp-track,
+html[data-theme="constellation-dark"] .prob-track{
+  height:9px!important;border-radius:2px!important;
+  background:rgba(212,180,117,0.1)!important;
+  border:1px solid rgba(212,180,117,0.48)!important;
+  overflow:visible!important;position:relative!important;
+}
+html[data-theme="constellation-dark"] .xp-fill,
+html[data-theme="constellation-dark"] .prob-fill{
+  border-radius:1px!important;position:relative!important;
+  background:linear-gradient(90deg,#8c6d3b,#e2c789,#f7e8be)!important;
+  box-shadow:0 0 10px rgba(226,199,137,0.4)!important;
+}
+html[data-theme="constellation-dark"] .xp-fill::after{
+  content:"";position:absolute;right:-5px;top:50%;width:9px;height:9px;
+  background:#f7e8be;border:1px solid #8c6d3b;transform:translateY(-50%) rotate(45deg);
+  box-shadow:0 0 8px rgba(247,232,190,0.8);
+}
+html[data-theme="constellation-dark"] .orv-card,
+html[data-theme="constellation-dark"] .set-nav-card,
+html[data-theme="constellation-dark"] .money-card,
+html[data-theme="constellation-dark"] #orvHomeBar{
+  background:rgba(30,23,17,0.9)!important;
+  border:1px solid rgba(212,180,117,0.34)!important;
+  border-radius:12px!important;
+}
+html[data-theme="constellation-dark"] .orv-pill,
+html[data-theme="constellation-dark"] .sched-pill,
+html[data-theme="constellation-dark"] .orv-subtabs button{
+  background:rgba(34,26,19,0.92)!important;border-color:rgba(212,180,117,0.4)!important;color:#ead7ae!important;
+}
+html[data-theme="constellation-dark"] .orv-subtabs button.on{
+  background:linear-gradient(135deg,rgba(212,180,117,0.28),rgba(140,109,59,0.24))!important;
+  border-color:#e8cf96!important;color:#fff4d6!important;
+}
+html[data-theme="constellation-dark"] #dock{
+  background:linear-gradient(180deg,rgba(20,15,11,0.97),rgba(10,7,5,0.99))!important;
+  border-top:1px solid rgba(212,180,117,0.45)!important;
+}
+html[data-theme="constellation-dark"] #dock button.on,
+html[data-theme="constellation-dark"] #subNav button.on{
+  color:#f0d9a2!important;border-color:#d4b475!important;background:rgba(212,180,117,0.12)!important;
+}
+html[data-theme="constellation-dark"] #topHudStrip{
+  background:linear-gradient(180deg,rgba(12,9,7,0.96) 55%,rgba(12,9,7,0))!important;
+  border-bottom-color:rgba(212,180,117,0.25)!important;
+}
+html[data-theme="constellation-dark"] #aiQuickBtn{
+  border-color:#d4b475!important;color:#f0d9a2!important;background:rgba(24,18,12,0.94)!important;
+  border-radius:50%!important;box-shadow:0 0 14px rgba(212,180,117,0.32)!important;
+}
+html[data-theme="constellation-dark"] #ball{
+  border-color:#d4b475!important;background:#1a140e!important;box-shadow:0 0 18px rgba(212,180,117,0.45)!important;
+}
+html[data-theme="constellation-dark"] input,
+html[data-theme="constellation-dark"] select,
+html[data-theme="constellation-dark"] textarea{
+  background:rgba(16,12,9,0.92)!important;border-color:rgba(212,180,117,0.36)!important;color:#f4ead5!important;
+}
+html[data-theme="constellation-dark"] dialog.win{
+  background:#15100b!important;border-color:#d4b475!important;color:#f0e6d2!important;
+  box-shadow:0 0 38px rgba(212,180,117,0.28)!important;
+}
+
+/* ---------- CONSTELLATION LIGHT (Antique Parchment, Sepia Brass & Emerald Ink) ---------- */
+html[data-theme="constellation-light"] body{
+  font-family:"Palatino Linotype","Book Antiqua",Georgia,serif!important;
+  background:
+    radial-gradient(circle at 50% 18%,rgba(158,126,71,0.08) 0,transparent 56%),
+    radial-gradient(circle at 50% 18%,transparent 168px,rgba(140,109,59,0.12) 169px,transparent 171px),
+    radial-gradient(circle at 50% 18%,transparent 232px,rgba(140,109,59,0.08) 233px,transparent 235px),
+    linear-gradient(180deg,#f7f2e8 0%,#efe8da 55%,#e8dfd0 100%) fixed!important;
+  color:#2a2118!important;
+}
+html[data-theme="constellation-light"] .sys-frame{
+  position:relative!important;
+  background:rgba(252,248,240,0.92)!important;
+  border:1.5px solid rgba(140,109,59,0.5)!important;
+  border-radius:16px!important;
+  box-shadow:0 8px 26px rgba(68,51,32,0.14),inset 0 0 0 1px rgba(255,255,255,0.75)!important;
+  color:#2a2118!important;
+}
+html[data-theme="constellation-light"] .sys-frame::before,
+html[data-theme="constellation-light"] .sys-frame::after{
+  content:""!important;position:absolute!important;width:24px!important;height:24px!important;
+  background-image:var(--c-filigree-ink)!important;background-size:contain!important;background-repeat:no-repeat!important;
+  pointer-events:none!important;opacity:.72!important;
+}
+html[data-theme="constellation-light"] .sys-frame::before{top:5px!important;left:5px!important;border:none!important}
+html[data-theme="constellation-light"] .sys-frame::after{bottom:5px!important;right:5px!important;transform:rotate(180deg)!important;border:none!important}
+html[data-theme="constellation-light"] .panel-header,
+html[data-theme="constellation-light"] .sub-sticky-head{
+  border-bottom:1px solid rgba(140,109,59,0.3)!important;
+  background:rgba(244,237,224,0.9)!important;
+}
+html[data-theme="constellation-light"] .panel-title,
+html[data-theme="constellation-light"] .player-name,
+html[data-theme="constellation-light"] .level-value,
+html[data-theme="constellation-light"] h3,
+html[data-theme="constellation-light"] h4{
+  font-family:"Palatino Linotype","Book Antiqua",Georgia,serif!important;
+  color:#3c2c1b!important;text-shadow:none!important;letter-spacing:.04em!important;
+}
+html[data-theme="constellation-light"] .label-tiny,
+html[data-theme="constellation-light"] small,
+html[data-theme="constellation-light"] .orv-card p,
+html[data-theme="constellation-light"] .orv-lore{
+  color:#5c4b39!important;
+}
+html[data-theme="constellation-light"] .rank,
+html[data-theme="constellation-light"] .streak-badge{color:#2f7d69!important}
+html[data-theme="constellation-light"] .btn-primary{
+  background:linear-gradient(135deg,#3b8d77,#246453)!important;
+  color:#faf6ee!important;border:1px solid #1e5244!important;border-radius:999px!important;
+  font-weight:700!important;box-shadow:0 3px 10px rgba(47,125,105,0.28)!important;
+}
+html[data-theme="constellation-light"] .btn-ghost{
+  background:rgba(242,235,221,0.92)!important;border:1px solid rgba(140,109,59,0.48)!important;
+  color:#3c2c1b!important;border-radius:999px!important;
+}
+html[data-theme="constellation-light"] .xp-track,
+html[data-theme="constellation-light"] .prob-track{
+  height:9px!important;border-radius:2px!important;
+  background:rgba(140,109,59,0.14)!important;
+  border:1px solid rgba(140,109,59,0.5)!important;
+  overflow:visible!important;position:relative!important;
+}
+html[data-theme="constellation-light"] .xp-fill,
+html[data-theme="constellation-light"] .prob-fill{
+  border-radius:1px!important;position:relative!important;
+  background:linear-gradient(90deg,#2f7d69,#55b198,#8fcdb9)!important;
+}
+html[data-theme="constellation-light"] .xp-fill::after{
+  content:"";position:absolute;right:-5px;top:50%;width:9px;height:9px;
+  background:#faf6ee;border:1.5px solid #2f7d69;transform:translateY(-50%) rotate(45deg);
+}
+html[data-theme="constellation-light"] .orv-card,
+html[data-theme="constellation-light"] .set-nav-card,
+html[data-theme="constellation-light"] .money-card,
+html[data-theme="constellation-light"] #orvHomeBar,
+html[data-theme="constellation-light"] .item-list li{
+  background:rgba(245,239,228,0.95)!important;
+  border:1px solid rgba(140,109,59,0.38)!important;
+  color:#2a2118!important;border-radius:12px!important;
+}
+html[data-theme="constellation-light"] .set-nav-card b{color:#2a2118!important}
+html[data-theme="constellation-light"] .orv-nav-btn{
+  background:linear-gradient(135deg,#efe6d4,#e4d7be)!important;
+  border-color:#8c6d3b!important;color:#2a2118!important;
+}
+html[data-theme="constellation-light"] .orv-nav-btn b{color:#2f7d69!important}
+html[data-theme="constellation-light"] .orv-pill,
+html[data-theme="constellation-light"] .sched-pill,
+html[data-theme="constellation-light"] .orv-subtabs button{
+  background:rgba(239,231,216,0.95)!important;border-color:rgba(140,109,59,0.42)!important;color:#3c2c1b!important;
+}
+html[data-theme="constellation-light"] .orv-subtabs button.on{
+  background:#2f7d69!important;border-color:#246453!important;color:#faf6ee!important;
+}
+html[data-theme="constellation-light"] #dock{
+  background:#f1eadb!important;border-top:1.5px solid rgba(140,109,59,0.42)!important;
+}
+html[data-theme="constellation-light"] #dock button,
+html[data-theme="constellation-light"] #subNav button{color:#6d5a46!important}
+html[data-theme="constellation-light"] #dock button.on,
+html[data-theme="constellation-light"] #subNav button.on{
+  color:#246453!important;border-color:#2f7d69!important;background:rgba(47,125,105,0.1)!important;
+}
+html[data-theme="constellation-light"] #subNav{border-color:rgba(140,109,59,0.45)!important;background:rgba(247,242,232,0.85)!important}
+html[data-theme="constellation-light"] #topHudStrip{
+  background:linear-gradient(180deg,rgba(247,242,232,0.96) 55%,rgba(247,242,232,0))!important;
+  border-bottom-color:rgba(140,109,59,0.28)!important;
+}
+html[data-theme="constellation-light"] #aiQuickBtn{
+  border-color:#2f7d69!important;color:#246453!important;background:#faf6ee!important;
+  border-radius:50%!important;box-shadow:0 2px 10px rgba(47,125,105,0.2)!important;
+}
+html[data-theme="constellation-light"] #gift{
+  background:#faf6ee!important;border-color:#8c6d3b!important;color:#8c6d3b!important;border-radius:50%!important;
+}
+html[data-theme="constellation-light"] #ball{
+  border-color:#8c6d3b!important;background:#faf6ee!important;box-shadow:0 4px 14px rgba(68,51,32,0.22)!important;
+}
+html[data-theme="constellation-light"] input,
+html[data-theme="constellation-light"] select,
+html[data-theme="constellation-light"] textarea{
+  background:#fcf9f2!important;border:1px solid rgba(140,109,59,0.45)!important;color:#2a2118!important;
+}
+html[data-theme="constellation-light"] dialog.win{
+  background:#faf5eb!important;border:1.5px solid #8c6d3b!important;color:#2a2118!important;
+  box-shadow:0 14px 40px rgba(68,51,32,0.25)!important;
+}
+html[data-theme="constellation-light"] #setCard .sub-sticky-head{
+  background:rgba(244,237,224,0.96)!important;border-bottom-color:rgba(140,109,59,0.32)!important;
+}
+html[data-theme="constellation-light"] #setCard .set-back{
+  color:#2a2118!important;border-color:#8c6d3b!important;background:rgba(140,109,59,0.12)!important;
+}
+</style>
+
+
+<!-- ================= ZERO-CYAN CONSTELLATION OVERRIDES + BANNERS + ORV CEREMONY ANIMATION ================= -->
+<style>
+/* Zero-cyan CSS custom properties for BOTH Constellation themes */
+html[data-theme="constellation-dark"]{
+  --bg-void:#0b0806!important;
+  --bg-panel:rgba(20,15,11,0.94)!important;
+  --bg-subpanel:rgba(30,23,17,0.88)!important;
+  --bg-hover:rgba(44,34,24,0.92)!important;
+  --cyan-bright:#e8cf96!important;
+  --cyan-mid:#c29e5c!important;
+  --cyan-dim:rgba(212,180,117,0.28)!important;
+  --gold:#f2d896!important;
+  --gold-dim:rgba(242,216,150,0.22)!important;
+  --text-primary:#f4ead5!important;
+  --text-secondary:#d4be92!important;
+  --text-muted:#9e8c72!important;
+  --low:#c9ae79!important;
+  --med:#e8b86d!important;
+  --high:#c96b6b!important;
+  --emerald:#7fa88e!important;
+}
+html[data-theme="constellation-light"]{
+  --bg-void:#f4ede0!important;
+  --bg-panel:rgba(252,248,240,0.95)!important;
+  --bg-subpanel:rgba(242,235,221,0.9)!important;
+  --bg-hover:rgba(232,222,204,0.95)!important;
+  --cyan-bright:#8c6d3b!important;
+  --cyan-mid:#2f7d69!important;
+  --cyan-dim:rgba(140,109,59,0.22)!important;
+  --gold:#9e742b!important;
+  --gold-dim:rgba(158,116,43,0.18)!important;
+  --text-primary:#2a2118!important;
+  --text-secondary:#5c4b39!important;
+  --text-muted:#7c6b58!important;
+  --low:#5c8073!important;
+  --med:#a67c32!important;
+  --high:#9e4747!important;
+  --emerald:#2f7d69!important;
+}
+
+/* Force-remove any hardcoded cyan borders/colors left on components in Constellation themes */
+html[data-theme="constellation-dark"] .titles-nav-btn,
+html[data-theme="constellation-dark"] .orv-nav-btn,
+html[data-theme="constellation-dark"] .hud-picker-trigger,
+html[data-theme="constellation-dark"] #oHelpBtn,
+html[data-theme="constellation-dark"] .nav-tabs .tab-btn i,
+html[data-theme="constellation-dark"] .plus,
+html[data-theme="constellation-dark"] #subNav,
+html[data-theme="constellation-dark"] #setCard .set-back,
+html[data-theme="constellation-dark"] #setCard .sub-sticky-head,
+html[data-theme="constellation-dark"] #tab-orv .sub-sticky-head{
+  border-color:rgba(212,180,117,0.5)!important;
+  color:#f0d9a2!important;
+  background:rgba(24,18,12,0.92)!important;
+  box-shadow:0 0 12px rgba(212,180,117,0.16)!important;
+}
+html[data-theme="constellation-dark"] .rank,
+html[data-theme="constellation-dark"] .streak-badge,
+html[data-theme="constellation-dark"] .orv-meta,
+html[data-theme="constellation-dark"] .tab-btn.active,
+html[data-theme="constellation-dark"] .nav-tabs .tab-btn.active i{
+  color:#e8cf96!important;
+}
+html[data-theme="constellation-dark"] .nav-tabs .tab-btn.active i,
+html[data-theme="constellation-dark"] .plus{
+  background:#3b2d1b!important;border-color:#e8cf96!important;
+}
+html[data-theme="constellation-dark"] #gift{
+  border-color:#d4b475!important;background:rgba(24,18,12,0.94)!important;border-radius:50%!important;
+  box-shadow:0 0 12px rgba(212,180,117,0.28)!important;
+}
+html[data-theme="constellation-dark"] #bang{
+  border-color:#c96b6b!important;background:rgba(92,28,28,0.95)!important;
+  box-shadow:0 0 14px rgba(180,68,68,0.4)!important;
+}
+html[data-theme="constellation-dark"] .orv-nav-btn b,
+html[data-theme="constellation-dark"] .titles-nav-btn b{color:#f2cc72!important}
+
+html[data-theme="constellation-light"] .titles-nav-btn,
+html[data-theme="constellation-light"] .hud-picker-trigger,
+html[data-theme="constellation-light"] #oHelpBtn,
+html[data-theme="constellation-light"] .nav-tabs .tab-btn i,
+html[data-theme="constellation-light"] .plus,
+html[data-theme="constellation-light"] #tab-orv .sub-sticky-head{
+  border-color:rgba(140,109,59,0.52)!important;
+  color:#3c2c1b!important;
+  background:rgba(246,240,228,0.95)!important;
+  box-shadow:0 2px 8px rgba(68,51,32,0.12)!important;
+}
+html[data-theme="constellation-light"] .nav-tabs .tab-btn.active i,
+html[data-theme="constellation-light"] .plus{
+  background:#2f7d69!important;border-color:#246453!important;color:#faf6ee!important;
+}
+html[data-theme="constellation-light"] .orv-meta{color:#2f7d69!important}
+html[data-theme="constellation-light"] #bang{
+  border-color:#8a3333!important;background:#a83b3b!important;box-shadow:0 3px 10px rgba(138,51,51,0.32)!important;
+}
+
+/* Constellation Cards & Banners */
+.const-card{
+  border-radius:14px;overflow:hidden;margin-bottom:12px;
+  background:rgba(10,16,28,0.92);border:1.5px solid rgba(212,180,117,0.38);
+  box-shadow:0 6px 20px rgba(0,0,0,0.35);
+}
+.const-card.contracted{box-shadow:0 0 22px rgba(242,204,114,0.28)}
+.const-banner{
+  position:relative;display:flex;align-items:center;gap:12px;
+  padding:14px 12px;overflow:hidden;border-bottom:1px solid rgba(212,180,117,0.32);
+}
+.const-banner::after{
+  content:"";position:absolute;right:-28px;top:-28px;width:110px;height:110px;
+  border-radius:50%;border:1px solid currentColor;opacity:.16;pointer-events:none;
+}
+.const-emblem{
+  width:54px;height:54px;flex:0 0 54px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  background:rgba(0,0,0,0.32);border:1.5px solid currentColor;
+  box-shadow:inset 0 0 14px rgba(0,0,0,0.45),0 0 14px rgba(242,204,114,0.22);
+}
+.const-emblem svg{width:38px;height:38px;display:block}
+.const-btext{flex:1;min-width:0}
+.const-epithet{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;opacity:.82;margin-bottom:2px}
+.const-name{font-family:"Palatino Linotype","Book Antiqua",Georgia,serif;font-size:15.5px;font-weight:700;line-height:1.2;color:#fff6e2}
+.const-seal{
+  font-size:9.5px;font-weight:800;letter-spacing:.1em;padding:3px 7px;border-radius:999px;
+  background:rgba(242,204,114,0.2);border:1px solid currentColor;white-space:nowrap;
+}
+.const-body{padding:11px 12px}
+.const-buff{margin:0 0 6px;font-size:12.5px;font-weight:700;color:#e8cf96}
+html[data-theme="constellation-light"] .const-card{background:#faf5eb!important}
+html[data-theme="constellation-light"] .const-buff{color:#2f7d69!important}
+
+/* ORV Celestial Ceremony Animation Overlay (Contracts & Titles) */
+#orvAnimOverlay{
+  position:fixed;inset:0;z-index:9999;display:none;flex-direction:column;
+  align-items:center;justify-content:center;padding:24px;text-align:center;
+  background:radial-gradient(circle at 50% 45%,rgba(28,22,14,0.96),rgba(6,5,4,0.98));
+  color:#f4ead5;backdrop-filter:blur(8px);cursor:pointer;
+}
+#orvAnimOverlay.on{display:flex;animation:orvFadeIn .35s ease forwards}
+.orv-astrolabe{position:relative;width:190px;height:190px;display:flex;align-items:center;justify-content:center;margin-bottom:18px}
+.orv-ring{
+  position:absolute;inset:0;border-radius:50%;
+  border:1.5px solid var(--cer-accent,#f2cc72);opacity:.72;
+}
+.orv-ring.r1{animation:orvSpinCW 14s linear infinite;border-style:dashed}
+.orv-ring.r2{inset:14px;animation:orvSpinCCW 10s linear infinite;opacity:.48}
+.orv-ring.r3{inset:-14px;border-width:1px;opacity:.26;animation:orvPulseRing 2.2s ease-in-out infinite}
+.orv-tarot{
+  position:relative;width:112px;height:142px;border-radius:10px;
+  display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(160deg,rgba(32,25,16,0.98),rgba(12,9,6,0.98));
+  border:2px solid var(--cer-accent,#f2cc72);color:var(--cer-accent,#f2cc72);
+  box-shadow:0 0 38px rgba(242,204,114,0.42),inset 0 0 18px rgba(242,204,114,0.18);
+  animation:orvCardReveal .75s cubic-bezier(.22,1,.36,1) both;
+}
+.orv-tarot svg{width:64px;height:64px}
+.orv-cer-tag{
+  font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--cer-accent,#f2cc72);
+  margin-bottom:8px;opacity:0;animation:orvSlideUp .45s .25s ease forwards;
+}
+.orv-cer-title{
+  font-family:"Palatino Linotype","Book Antiqua",Georgia,serif;
+  font-size:24px;font-weight:700;color:#fff6e0;margin:0 0 4px;
+  text-shadow:0 0 18px rgba(242,204,114,0.45);
+  opacity:0;animation:orvSlideUp .5s .35s ease forwards;
+}
+.orv-cer-sub{
+  font-size:12.5px;letter-spacing:.08em;color:#d4be92;margin-bottom:12px;
+  opacity:0;animation:orvSlideUp .5s .45s ease forwards;
+}
+.orv-cer-rule{
+  width:0;height:1px;background:linear-gradient(90deg,transparent,var(--cer-accent,#f2cc72),transparent);
+  margin:0 auto 12px;position:relative;animation:orvRuleGrow .65s .4s ease forwards;
+}
+.orv-cer-rule::after{
+  content:"◆";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  font-size:11px;color:var(--cer-accent,#f2cc72);background:rgba(12,9,6,0.95);padding:0 6px;
+}
+.orv-cer-lore{
+  max-width:340px;font-style:italic;font-size:13.5px;line-height:1.45;color:#e6d5b2;
+  margin:0 0 8px;opacity:0;animation:orvSlideUp .55s .55s ease forwards;
+}
+.orv-cer-detail{
+  font-size:12px;font-weight:700;color:var(--cer-accent,#f2cc72);
+  opacity:0;animation:orvSlideUp .55s .65s ease forwards;
+}
+.orv-cer-tap{
+  margin-top:22px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;
+  color:rgba(244,234,213,0.62);opacity:0;animation:orvSlideUp .4s .9s ease forwards;
+}
+@keyframes orvFadeIn{from{opacity:0}to{opacity:1}}
+@keyframes orvSpinCW{to{transform:rotate(360deg)}}
+@keyframes orvSpinCCW{to{transform:rotate(-360deg)}}
+@keyframes orvPulseRing{0%,100%{transform:scale(.96);opacity:.2}50%{transform:scale(1.06);opacity:.45}}
+@keyframes orvCardReveal{0%{transform:scale(.45) rotateY(90deg);opacity:0}60%{transform:scale(1.06) rotateY(-8deg);opacity:1}100%{transform:scale(1) rotateY(0);opacity:1}}
+@keyframes orvRuleGrow{to{width:240px}}
+@keyframes orvSlideUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+</style>
+
+<div id="orvAnimOverlay" role="dialog" aria-live="polite" aria-label="Celestial notification"></div>
+
+<script>
+(()=>{
+const DEFAULT_STAR_SVG=`<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="32" r="24" stroke-opacity=".35"/><path d="M32 8l6 18 18 6-18 6-6 18-6-18-18-6 18-6z"/><circle cx="32" cy="32" r="3" fill="currentColor" stroke="none"/></svg>`;
+let _cerTimer=0;
+window.playOrvCeremony=function(opts){
+  const el=document.getElementById("orvAnimOverlay");
+  if(!el)return;
+  const o=opts||{};
+  el.style.setProperty("--cer-accent",o.accent||"#f2cc72");
+  el.innerHTML=`
+    <div class="orv-astrolabe">
+      <div class="orv-ring r3"></div>
+      <div class="orv-ring r1"></div>
+      <div class="orv-ring r2"></div>
+      <div class="orv-tarot">${o.svg||DEFAULT_STAR_SVG}</div>
+    </div>
+    <div class="orv-cer-tag">[ ${esc(o.kind||"STAR STREAM")} ]</div>
+    <h2 class="orv-cer-title">${esc(o.title||"")}</h2>
+    ${o.subtitle?`<div class="orv-cer-sub">${esc(o.subtitle)}</div>`:""}
+    <div class="orv-cer-rule"></div>
+    ${o.lore?`<p class="orv-cer-lore">${esc(o.lore)}</p>`:""}
+    ${o.detail?`<div class="orv-cer-detail">◈ ${esc(o.detail)}</div>`:""}
+    <div class="orv-cer-tap">Tap anywhere to continue</div>`;
+  el.classList.remove("on");
+  void el.offsetWidth;
+  el.classList.add("on");
+  if(window.sfx)sfx("popup");
+  clearTimeout(_cerTimer);
+  el.onclick=()=>{el.classList.remove("on");clearTimeout(_cerTimer);};
+};
+})();
+</script>
+
+
+<!-- ================= CONSTELLATION ZERO-CYAN SWEEP (BONUS QUEST + BOTTOM DOCK + ALL HARDCODED CYAN) ================= -->
+<style>
+/* --- Noticeable pulsing gold beacon animation for Bonus Quest --- */
+@keyframes bonusGoldPulse{
+  0%,100%{filter:drop-shadow(0 0 8px rgba(242,204,114,0.62)) drop-shadow(0 0 18px rgba(212,165,72,0.32))}
+  50%{filter:drop-shadow(0 0 14px rgba(255,228,148,0.92)) drop-shadow(0 0 28px rgba(242,190,82,0.52))}
+}
+@keyframes bonusEmeraldPulse{
+  0%,100%{filter:drop-shadow(0 4px 12px rgba(47,125,105,0.28))}
+  50%{filter:drop-shadow(0 6px 18px rgba(158,116,43,0.42))}
+}
+
+/* ==================== CONSTELLATION DARK ==================== */
+/* 1. Bonus Quest (#offerCard) — unmistakably prominent gilded Star-Stream banner */
+html[data-theme="constellation-dark"] #offerCard>svg{
+  animation:bonusGoldPulse 2.4s ease-in-out infinite!important;
+}
+html[data-theme="constellation-dark"] #offerCard>svg path:nth-of-type(1){
+  fill:#261a0e!important;stroke:#f2cc72!important;stroke-width:1.6!important;
+}
+html[data-theme="constellation-dark"] #offerCard>svg path:nth-of-type(2),
+html[data-theme="constellation-dark"] #offerCard>svg path:nth-of-type(3){
+  fill:#f2cc72!important;
+}
+html[data-theme="constellation-dark"] #offerCard>svg text{
+  fill:#1a1106!important;
+}
+html[data-theme="constellation-dark"] #offerCard .offHead h3,
+html[data-theme="constellation-dark"] #offerCard>h3{
+  color:#ffe39d!important;
+  text-shadow:0 0 12px rgba(242,204,114,0.55)!important;
+}
+html[data-theme="constellation-dark"] #offerCard .offHead small{color:#d4be92!important}
+html[data-theme="constellation-dark"] #offerCard p{color:#f6ebd4!important}
+html[data-theme="constellation-dark"] #offerCard .offBtns button{
+  background:#2a1f14!important;border:1.5px solid rgba(212,180,117,0.55)!important;color:#f4ead5!important;
+}
+html[data-theme="constellation-dark"] #offerCard .offBtns button:first-child{
+  background:linear-gradient(135deg,#e6c67c,#b48b43)!important;
+  border-color:#fff0c2!important;color:#1b1206!important;font-weight:800!important;
+  box-shadow:0 0 16px rgba(242,204,114,0.42)!important;
+}
+
+/* 2. Bottom Dock + Floating Active Circle (#notch i) */
+html[data-theme="constellation-dark"] #dock{
+  background:linear-gradient(180deg,#1c150f,#0f0b08)!important;
+  border:1.5px solid rgba(212,180,117,0.58)!important;
+  box-shadow:0 8px 26px rgba(0,0,0,0.75),0 0 16px rgba(212,180,117,0.2)!important;
+}
+html[data-theme="constellation-dark"] #dock button{color:#cfc0a3!important}
+html[data-theme="constellation-dark"] #dock button.on{color:#f7dea0!important}
+html[data-theme="constellation-dark"] #dock button.on svg{
+  color:#f7dea0!important;
+  filter:drop-shadow(0 0 8px rgba(242,204,114,0.72))!important;
+}
+html[data-theme="constellation-dark"] #notch i{
+  background:linear-gradient(160deg,#2a1f14,#140e09)!important;
+  border:1.5px solid #e8cf96!important;
+  box-shadow:0 0 18px rgba(212,180,117,0.5),inset 0 0 10px rgba(242,204,114,0.16)!important;
+}
+html[data-theme="constellation-dark"] #notch svg path{
+  fill:#1c150f!important;stroke:rgba(212,180,117,0.5)!important;
+}
+
+/* 3. Remaining hardcoded cyan components (rank badge, quest tabs, dialogs, info badges, notices) */
+html[data-theme="constellation-dark"] #rankImg{filter:drop-shadow(0 0 10px rgba(212,180,117,0.48))!important}
+html[data-theme="constellation-dark"] #qNav{border-bottom-color:rgba(212,180,117,0.34)!important}
+html[data-theme="constellation-dark"] #qNav button.on{color:#f2cc72!important;text-shadow:0 0 10px rgba(242,204,114,0.5)!important}
+html[data-theme="constellation-dark"] #qLine{background:#e8cf96!important;box-shadow:0 0 10px rgba(212,180,117,0.65)!important}
+html[data-theme="constellation-dark"] .info{
+  border-color:#d4b475!important;background:#1e160f!important;color:#f2cc72!important;
+}
+html[data-theme="constellation-dark"] .box.blue{
+  border-color:rgba(212,180,117,0.55)!important;background:rgba(36,27,18,0.9)!important;
+  box-shadow:0 0 14px rgba(212,180,117,0.18)!important;
+}
+html[data-theme="constellation-dark"] dialog.win,
+html[data-theme="constellation-dark"] dialog.addDlg,
+html[data-theme="constellation-dark"] #editDlg,
+html[data-theme="constellation-dark"] #noteDlg,
+html[data-theme="constellation-dark"] #schedDlg,
+html[data-theme="constellation-dark"] #hudPickerDlg{
+  border-color:#d4b475!important;border-top-color:#e8cf96!important;border-bottom-color:#e8cf96!important;
+  background:#15100b!important;color:#f4ead5!important;
+  box-shadow:0 0 34px rgba(212,180,117,0.28),inset 0 0 22px rgba(212,180,117,0.08)!important;
+}
+html[data-theme="constellation-dark"] .winHead span,
+html[data-theme="constellation-dark"] .winHead h3{
+  border-color:rgba(212,180,117,0.6)!important;text-shadow:0 0 10px rgba(242,204,114,0.45)!important;
+}
+html[data-theme="constellation-dark"] .win section{border-top-color:rgba(212,180,117,0.28)!important}
+html[data-theme="constellation-dark"] .sys-status{
+  background:linear-gradient(160deg,#1f1710,#120d09)!important;
+  border-color:rgba(212,180,117,0.55)!important;
+  box-shadow:0 8px 28px rgba(0,0,0,0.65),0 0 18px rgba(212,180,117,0.16)!important;
+}
+
+/* ==================== CONSTELLATION LIGHT ==================== */
+/* 1. Bonus Quest (#offerCard) — prominent antique-brass & emerald parchment banner */
+html[data-theme="constellation-light"] #offerCard>svg{
+  animation:bonusEmeraldPulse 2.6s ease-in-out infinite!important;
+}
+html[data-theme="constellation-light"] #offerCard>svg path:nth-of-type(1){
+  fill:#fffaf0!important;stroke:#8c6d3b!important;stroke-width:1.8!important;
+}
+html[data-theme="constellation-light"] #offerCard>svg path:nth-of-type(2),
+html[data-theme="constellation-light"] #offerCard>svg path:nth-of-type(3){
+  fill:#2f7d69!important;
+}
+html[data-theme="constellation-light"] #offerCard>svg text{
+  fill:#faf6ee!important;
+}
+html[data-theme="constellation-light"] #offerCard .offHead h3,
+html[data-theme="constellation-light"] #offerCard>h3{
+  color:#246453!important;text-shadow:none!important;
+}
+html[data-theme="constellation-light"] #offerCard .offHead small{color:#6b5740!important}
+html[data-theme="constellation-light"] #offerCard p{color:#2a2118!important}
+html[data-theme="constellation-light"] #offerCard .offBtns button{
+  background:#efe7d8!important;border:1.5px solid #8c6d3b!important;color:#2a2118!important;
+}
+html[data-theme="constellation-light"] #offerCard .offBtns button:first-child{
+  background:linear-gradient(135deg,#3b8d77,#246453)!important;
+  border-color:#1e5244!important;color:#faf6ee!important;font-weight:800!important;
+}
+
+/* 2. Bottom Dock + Floating Active Circle (#notch i) */
+html[data-theme="constellation-light"] #dock{
+  background:#f4ede0!important;
+  border:1.5px solid rgba(140,109,59,0.52)!important;
+  box-shadow:0 6px 20px rgba(68,51,32,0.18)!important;
+}
+html[data-theme="constellation-light"] #dock button{color:#6b5740!important}
+html[data-theme="constellation-light"] #dock button.on{color:#246453!important}
+html[data-theme="constellation-light"] #dock button.on svg{
+  color:#246453!important;
+  filter:drop-shadow(0 2px 6px rgba(47,125,105,0.38))!important;
+}
+html[data-theme="constellation-light"] #notch i{
+  background:#fcf8f0!important;
+  border:1.5px solid #8c6d3b!important;
+  box-shadow:0 4px 14px rgba(68,51,32,0.22)!important;
+}
+html[data-theme="constellation-light"] #notch svg path{
+  fill:#f4ede0!important;stroke:rgba(140,109,59,0.48)!important;
+}
+
+/* 3. Remaining hardcoded cyan components */
+html[data-theme="constellation-light"] #rankImg{filter:drop-shadow(0 4px 10px rgba(140,109,59,0.32))!important}
+html[data-theme="constellation-light"] #qNav{border-bottom-color:rgba(140,109,59,0.34)!important}
+html[data-theme="constellation-light"] #qNav button.on{color:#246453!important;text-shadow:none!important}
+html[data-theme="constellation-light"] #qLine{background:#2f7d69!important;box-shadow:none!important}
+html[data-theme="constellation-light"] .info{
+  border-color:#8c6d3b!important;background:#fcf8f0!important;color:#2f7d69!important;
+}
+html[data-theme="constellation-light"] .box.blue{
+  border-color:rgba(140,109,59,0.48)!important;background:#f5efe4!important;box-shadow:none!important;
+}
+html[data-theme="constellation-light"] dialog.win,
+html[data-theme="constellation-light"] dialog.addDlg,
+html[data-theme="constellation-light"] #editDlg,
+html[data-theme="constellation-light"] #noteDlg,
+html[data-theme="constellation-light"] #schedDlg,
+html[data-theme="constellation-light"] #hudPickerDlg{
+  border-color:#8c6d3b!important;border-top-color:#2f7d69!important;border-bottom-color:#2f7d69!important;
+  background:#faf5eb!important;color:#2a2118!important;
+  box-shadow:0 12px 34px rgba(68,51,32,0.25)!important;
+}
+html[data-theme="constellation-light"] .winHead span,
+html[data-theme="constellation-light"] .winHead h3{
+  border-color:rgba(140,109,59,0.52)!important;text-shadow:none!important;color:#2a2118!important;
+}
+html[data-theme="constellation-light"] .win section{border-top-color:rgba(140,109,59,0.28)!important}
+html[data-theme="constellation-light"] .sys-status{
+  background:linear-gradient(160deg,#fdfaf3,#f0e8d8)!important;
+  border-color:rgba(140,109,59,0.52)!important;
+  box-shadow:0 8px 24px rgba(68,51,32,0.14)!important;
+}
+</style>
 
 </body>
 </html>
