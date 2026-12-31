@@ -687,7 +687,7 @@ button{min-height:40px;touch-action:manipulation}
     </div>
   </section>
 
-  <section id="tab-gates" class="sys-frame tab-panel">
+  <section id="tab-gates" class="sys-frame tab-panel" hidden style="display:none!important" aria-hidden="true">
     <div class="panel-header"><span class="panel-title">Gates (big projects)</span></div>
     <form class="quest-form" id="gateForm">
       <input id="gateName" class="sys-input" placeholder="Project name" required>
@@ -754,6 +754,11 @@ button{min-height:40px;touch-action:manipulation}
   }
 
   const defaultState = {
+    schemaVersion: 3,
+    recurringSchedules: [],
+    recurringPenaltyLog: {},
+    scenarios: [],
+    scenarioHistory: [],
     playerName: "Solo Player",
     totalXp: 0,
     gold: 0,
@@ -1492,7 +1497,7 @@ popup=function(title,text){
       + Object.entries(state.stats).map(([k, v]) => row(k, v)).join("")
       + "<h3>XP, last 14 days</h3>" + bars(days(14).map(d => state.log[d] || 0))
       + row("Tasks done (in list)", state.todos.filter(t => t.done).length) + row("Habits done today", `${state.dailies.filter(d => d.done).length}/${state.dailies.length}`)
-      + row("Best current streak", Math.max(0, ...state.dailies.map(d => d.streak || 0))) + row("Gates cleared", state.gates.filter(g => g.steps.every(x => x.done)).length)
+      + row("Best current streak", Math.max(0, ...state.dailies.map(d => d.streak || 0))) + row("Scenarios cleared", (state.scenarios || []).filter(s => s.status === "completed").length)
       + row("Workouts logged", state.routines.reduce((a, r) => a + (r.count || 0), 0)) + row("Steps today", steps) + row("Money balance", bal.toFixed(2));
   }
 
@@ -2092,10 +2097,10 @@ render();tickBonus();setInterval(tickBonus,20000);
 })();
 </script>
 <style>
-#qNav{display:grid;grid-template-columns:repeat(3,1fr);position:relative;margin-bottom:10px;border-bottom:1px solid var(--k55,#4cc9ff44)}
+#qNav{display:grid;grid-template-columns:repeat(2,1fr);position:relative;margin-bottom:10px;border-bottom:1px solid var(--k55,#4cc9ff44)}
 #qNav button{background:none;border:0;color:var(--k56,#7fa8c9);font:700 13px sans-serif;letter-spacing:.14em;min-height:44px;padding:0}
 #qNav button.on{color:var(--k57,#4cc9ff);text-shadow:0 0 8px var(--k50,#4cc9ff)}
-#qLine{position:absolute;bottom:-1px;left:0;width:33.333%;height:3px;background:var(--k58,#4cc9ff);box-shadow:0 0 10px var(--k50,#4cc9ff)}
+#qLine{position:absolute;bottom:-1px;left:0;width:50%;height:3px;background:var(--k58,#4cc9ff);box-shadow:0 0 10px var(--k50,#4cc9ff)}
 #qTrack{display:flex;align-items:flex-start;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
 #qTrack::-webkit-scrollbar{display:none}
 #qTrack>details{flex:0 0 100%;min-width:0;box-sizing:border-box;padding:8px 7px 4px;scroll-snap-align:start;scroll-snap-stop:always}
@@ -2106,9 +2111,10 @@ render();tickBonus();setInterval(tickBonus,20000);
 </style>
 <script>
 (()=>{
-const tab=$("tab-todos"),pages=["qTasks","qHabits","qGates"].map($),nav=document.createElement("div"),track=document.createElement("div"),line=document.createElement("i");
+const tab=$("tab-todos"),pages=["qTasks","qHabits"].map($).filter(Boolean),nav=document.createElement("div"),track=document.createElement("div"),line=document.createElement("i");
+const _qg=$("qGates");if(_qg){_qg.hidden=true;_qg.style.display="none";}
 nav.id="qNav";track.id="qTrack";line.id="qLine";
-const btns=["TASKS","HABITS","GATES"].map((n,i)=>{const b=document.createElement("button");b.type="button";b.textContent=n;b.onclick=()=>track.scrollTo({left:i*track.clientWidth,behavior:"smooth"});nav.appendChild(b);return b;});
+const btns=["TASKS","HABITS"].map((n,i)=>{const b=document.createElement("button");b.type="button";b.textContent=n;b.onclick=()=>track.scrollTo({left:i*track.clientWidth,behavior:"smooth"});nav.appendChild(b);return b;});
 nav.appendChild(line);pages[0].before(nav,track);track.append(...pages);pages.forEach(p=>p.open=true);
 let cur=-1;
 const fit=()=>{if(track.clientWidth&&cur>=0)track.style.height=pages[cur].offsetHeight+"px";};
@@ -2170,7 +2176,8 @@ body[data-page=menu] .tab-panel.active,body[data-page=user] #subNav,body[data-pa
 body[data-page=settings] #setCard,body[data-page=settings] .sys-backup{display:block!important}
 #dock{position:fixed;left:0;right:0;bottom:0;z-index:19;display:grid;grid-template-columns:repeat(3,1fr);height:64px;padding-bottom:env(safe-area-inset-bottom);background:var(--k30,#071126);border-top:1px solid var(--k59,#00f0ff55)}
 #dock button,#subNav button{background:none;border:0;border-top:2px solid transparent;color:var(--k60,#7f93ad);font-size:14px;min-height:44px}
-#dock button.on,#subNav button.on{color:var(--k4,#00f0ff);border-color:var(--k36,#00f0ff);background:var(--k61,#00f0ff14)}
+#subNav button.on{color:var(--k4,#00f0ff);border-color:var(--k36,#00f0ff);background:var(--k61,#00f0ff14)}
+#dock button.on{color:var(--k4,#00f0ff);border-color:transparent;background:transparent;box-shadow:none;text-shadow:none}
 #subNav{grid-template-columns:repeat(3,1fr);border:1px solid var(--k62,#38bdf855);border-radius:8px}
 body[data-page=user] #subNav{display:grid!important}
 #bang{left:auto!important;right:18px;top:10px;bottom:auto!important;width:36px!important;height:36px!important;font-size:20px}
@@ -2381,7 +2388,7 @@ function items(){
   const out=[],since=state.punishSince||Date.now(),end=new Date();end.setHours(23,59,0,0);
   const add=(id,title,due,tab,kind,punish)=>{const t=+new Date(due);if(t)out.push({id,title,due:t,tab,kind,punishAt:punish?Math.max(t,since)+3*864e5:0});};
   state.todos.forEach(t=>{if(!t.done&&t.due)add(t.id||t.text,t.text,t.due,"todos","task",!t.bonus&&t.punished!==t.due);});
-  state.gates.forEach(g=>{if(g.due&&!g.steps.every(s=>s.done))add("gate:"+g.name,"Gate: "+g.name,g.due,"todos","gate",g.punished!==g.due);});
+  (state.scenarios||[]).forEach(s=>{if(s.due&&s.status==="active")add("scen:"+s.id,"Scenario: "+s.title,s.due+"T23:59:59","orv","scenario",!s.penalized);});
   if(state.offer)add("offer",state.offer.text,state.offer.until,"today","offer");
   if(state.penalty)add("penalty","Penalty quest",end,"focus","penalty");
   return out;
@@ -2417,16 +2424,16 @@ $("pushOn").onclick=async()=>{
 </script>
 <style>
 body{padding-bottom:calc(196px + env(safe-area-inset-bottom))!important}
-#dock{left:12px!important;right:12px!important;bottom:calc(10px + env(safe-area-inset-bottom))!important;height:64px!important;padding:0!important;border:1px solid var(--k85,#38bdf866)!important;border-radius:22px;background:var(--k66,#0b1a30)!important;box-shadow:0 6px 22px #000a,0 0 14px var(--k68,#00f0ff33);max-width:520px;margin:0 auto}
+#dock{left:12px!important;right:12px!important;bottom:calc(10px + env(safe-area-inset-bottom))!important;height:64px!important;padding:0!important;border:1px solid var(--k85,#38bdf866)!important;border-radius:22px;background:var(--k66,#0b1a30)!important;box-shadow:none;max-width:520px;margin:0 auto}
 #dock button{position:relative;z-index:2;background:none!important;border:0!important;height:62px;padding:0;color:var(--k86,#dbeafe)!important;font-size:11px!important}
 #dock svg{width:25px;height:25px;transition:transform .45s cubic-bezier(.3,1.5,.5,1),color .3s}
 #dock button span{transition:transform .35s,color .3s,opacity .3s;opacity:.65}
 #dock button.on{color:var(--k4,#00f0ff)!important}
-#dock button.on svg{transform:translateY(-24px) scale(1.08);filter:drop-shadow(0 0 6px var(--k87,#00f0ff))}
+#dock button.on svg{transform:translateY(-24px) scale(1.08);filter:none}
 #dock button.on span{opacity:1;transform:translateY(4px);font-weight:700}
 #notch{position:absolute;top:-1px;left:0;width:33.333%;height:42px;pointer-events:none;z-index:1;transition:transform .45s cubic-bezier(.45,1.35,.5,1),opacity .25s}
 #notch svg{position:absolute;left:50%;top:0;width:96px!important;height:40px!important;margin-left:-48px;transform:none!important;filter:none!important}
-#notch i{position:absolute;left:50%;top:-24px;width:50px;height:50px;margin-left:-25px;border-radius:50%;background:var(--k66,#0b1a30);border:1.5px solid var(--k36,#00f0ff);box-sizing:border-box;box-shadow:0 0 16px var(--k63,#00f0ff88)}
+#notch i{position:absolute;left:50%;top:-24px;width:50px;height:50px;margin-left:-25px;border-radius:50%;background:var(--k66,#0b1a30);border:1.5px solid var(--k36,#00f0ff);box-sizing:border-box;box-shadow:none}
 #ball{bottom:calc(112px + env(safe-area-inset-bottom))!important}
 .nav-tabs{bottom:calc(142px + env(safe-area-inset-bottom))!important}
 </style>
@@ -3881,7 +3888,7 @@ function calcViewers(){
   const o=ensureOrv();
   const lv=typeof recalcLevelFromXp==="function"?recalcLevelFromXp(state.totalXp).lvl:1;
   const maxStreak=Math.max(0,...(state.dailies||[]).map(d=>d.streak||0));
-  const cleared=(state.gates||[]).filter(g=>g.steps&&g.steps.length&&g.steps.every(x=>x.done)).length;
+  const cleared=(state.scenarios||[]).filter(s=>s.status==="completed").length;
   const base=12 + lv*3 + maxStreak*5 + cleared*18 + (o.fables.length*7) + (o.sponsor?14:0) + (o.combo*6);
   return Math.max(12, base);
 }
@@ -3892,7 +3899,7 @@ function calcProbability(){
   const overdue=openTodos.filter(t=>t.due&&new Date(t.due).getTime()<now).length;
   const dueSoon=openTodos.filter(t=>t.due&&new Date(t.due).getTime()>=now&&(new Date(t.due).getTime()-now)<864e5*2).length;
   const highOpen=openTodos.filter(t=>t.tier==="high").length;
-  const hardGates=(state.gates||[]).filter(g=>g.steps&&g.steps.some(x=>!x.done)&&["B","A","S"].includes(g.diff)).length;
+  const hardGates=(state.scenarios||[]).filter(s=>s.status==="active"&&["Hard","Extreme"].includes(s.difficulty)).length;
   const pct=Math.min(100, Math.round(overdue*22 + dueSoon*10 + highOpen*8 + hardGates*16 + (state.penalty?20:0)));
   return {pct, strained:pct>=75, overdue, dueSoon, hardGates};
 }
@@ -4013,7 +4020,7 @@ function checkFablesAndHidden(){
   if(o.fables.length>=2)unlockHidden("weaver_of_fables");
   if((o.mainScenarios||[]).length>=1)unlockHidden("scenario_architect");
   if(o.freezeDate||o.shieldDate)unlockHidden("wall_walker");
-  const clearedGates=(state.gates||[]).filter(g=>g.steps&&g.steps.length&&g.steps.every(x=>x.done)).length;
+  const clearedGates=(state.scenarios||[]).filter(s=>s.status==="completed").length;
   if(clearedGates>=2)unlockHidden("gate_crusher");
   if(typeof recalcLevelFromXp==="function"&&recalcLevelFromXp(state.totalXp).lvl>=10)unlockHidden("sovereign_step");
   if(changed)saveState();
@@ -4788,9 +4795,11 @@ html[data-theme="constellation-dark"] #dock{
   background:linear-gradient(180deg,rgba(20,15,11,0.97),rgba(10,7,5,0.99))!important;
   border-top:1px solid rgba(212,180,117,0.45)!important;
 }
-html[data-theme="constellation-dark"] #dock button.on,
 html[data-theme="constellation-dark"] #subNav button.on{
   color:#f0d9a2!important;border-color:#d4b475!important;background:rgba(212,180,117,0.12)!important;
+}
+html[data-theme="constellation-dark"] #dock button.on{
+  color:#e8cf96!important;border-color:transparent!important;background:transparent!important;box-shadow:none!important;text-shadow:none!important;filter:none!important;
 }
 html[data-theme="constellation-dark"] #topHudStrip{
   background:linear-gradient(180deg,rgba(12,9,7,0.96) 55%,rgba(12,9,7,0))!important;
@@ -5229,25 +5238,40 @@ html[data-theme="constellation-dark"] #offerCard .offBtns button:first-child{
   box-shadow:0 0 16px rgba(242,204,114,0.42)!important;
 }
 
-/* 2. Bottom Dock + Floating Active Circle (#notch i) */
+/* 2. Bottom Dock + Active Circle (#notch i) — ZERO backlighting/glow */
 html[data-theme="constellation-dark"] #dock{
-  background:linear-gradient(180deg,#1c150f,#0f0b08)!important;
-  border:1.5px solid rgba(212,180,117,0.58)!important;
-  box-shadow:0 8px 26px rgba(0,0,0,0.75),0 0 16px rgba(212,180,117,0.2)!important;
+  background:#14100b!important;
+  border:1px solid rgba(212,180,117,0.34)!important;
+  box-shadow:none!important;
 }
-html[data-theme="constellation-dark"] #dock button{color:#cfc0a3!important}
-html[data-theme="constellation-dark"] #dock button.on{color:#f7dea0!important}
+html[data-theme="constellation-dark"] #dock button{
+  color:#9c8f79!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  text-shadow:none!important;
+  filter:none!important;
+}
+html[data-theme="constellation-dark"] #dock button.on{
+  color:#e8cf96!important;
+  background:transparent!important;
+  border-color:transparent!important;
+  box-shadow:none!important;
+  text-shadow:none!important;
+  filter:none!important;
+}
 html[data-theme="constellation-dark"] #dock button.on svg{
-  color:#f7dea0!important;
-  filter:drop-shadow(0 0 8px rgba(242,204,114,0.72))!important;
+  color:#e8cf96!important;
+  filter:none!important;
 }
 html[data-theme="constellation-dark"] #notch i{
-  background:linear-gradient(160deg,#2a1f14,#140e09)!important;
-  border:1.5px solid #e8cf96!important;
-  box-shadow:0 0 18px rgba(212,180,117,0.5),inset 0 0 10px rgba(242,204,114,0.16)!important;
+  background:#1e1710!important;
+  border:1px solid rgba(212,180,117,0.48)!important;
+  box-shadow:none!important;
+  filter:none!important;
 }
 html[data-theme="constellation-dark"] #notch svg path{
-  fill:#1c150f!important;stroke:rgba(212,180,117,0.5)!important;
+  fill:#14100b!important;stroke:rgba(212,180,117,0.34)!important;
+  filter:none!important;
 }
 
 /* 3. Remaining hardcoded cyan components (rank badge, quest tabs, dialogs, info badges, notices) */
@@ -5315,19 +5339,20 @@ html[data-theme="constellation-light"] #offerCard .offBtns button:first-child{
 /* 2. Bottom Dock + Floating Active Circle (#notch i) */
 html[data-theme="constellation-light"] #dock{
   background:#f4ede0!important;
-  border:1.5px solid rgba(140,109,59,0.52)!important;
-  box-shadow:0 6px 20px rgba(68,51,32,0.18)!important;
+  border:1px solid rgba(140,109,59,0.48)!important;
+  box-shadow:none!important;
 }
 html[data-theme="constellation-light"] #dock button{color:#6b5740!important}
 html[data-theme="constellation-light"] #dock button.on{color:var(--k197,#246453)!important}
 html[data-theme="constellation-light"] #dock button.on svg{
-  color:var(--k197,#246453)!important;
-  filter:drop-shadow(0 2px 6px var(--k202,rgba(47,125,105,0.38)))!important;
+  color:#1d5244!important;
+  filter:none!important;
 }
 html[data-theme="constellation-light"] #notch i{
   background:#fcf8f0!important;
   border:1.5px solid #8c6d3b!important;
-  box-shadow:0 4px 14px rgba(68,51,32,0.22)!important;
+  box-shadow:none!important;
+  filter:none!important;
 }
 html[data-theme="constellation-light"] #notch svg path{
   fill:#f4ede0!important;stroke:rgba(140,109,59,0.48)!important;
@@ -5371,7 +5396,7 @@ html[data-theme="constellation-dark"]{--k0:rgba(21,16,9,1.00);--k1:rgba(21,16,9,
 html[data-theme="constellation-dark"] #ball{background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%22-30%20-30%2060%2060%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23e2c585%22%20stroke-width%3D%221.6%22%3E%3Ccircle%20r%3D%2217%22/%3E%3Cellipse%20rx%3D%2227%22%20ry%3D%228%22%20transform%3D%22rotate%28-24%29%22/%3E%3C/g%3E%3Cpath%20fill%3D%22%23e2c585%22%20d%3D%22M0-28Q2-6%2014%200Q2%206%200%2028Q-2%206-14%200Q-2-6%200-28Z%22/%3E%3Ccircle%20r%3D%222.5%22%20fill%3D%22none%22%20stroke%3D%22%23e2c585%22/%3E%3C/svg%3E") center/78% no-repeat,#171209!important;border:1.5px solid #e2c585!important;box-shadow:0 0 16px #e2c58588!important}
 html[data-theme="constellation-dark"] #ball::before,html[data-theme="constellation-dark"] #ball::after{content:none!important}
 html[data-theme="constellation-dark"] #ticks{left:-160px!important;top:-160px!important;width:320px!important;height:320px!important;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%22-100%20-100%20200%20200%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23e2c585%22%3E%3Ccircle%20r%3D%2284%22%20stroke-width%3D%221.2%22/%3E%3Ccircle%20r%3D%2276%22%20stroke-width%3D%22.6%22%20stroke-dasharray%3D%221%205%22/%3E%3C/g%3E%3Cg%20fill%3D%22%23e2c585%22%3E%3Cpath%20transform%3D%22rotate%280.0%29%22%20d%3D%22M0%20-99L2.2%20-87%207%20-84%202.2%20-82%200%20-75%20-2.2%20-82%20-7%20-84%20-2.2%20-87Z%22/%3E%3Ccircle%20transform%3D%22rotate%2811.25%29%22%20cy%3D%22-80%22%20r%3D%221.3%22/%3E%3Cpath%20transform%3D%22rotate%2822.5%29%22%20d%3D%22M0%20-92L2.2%20-87%207%20-84%202.2%20-82%200%20-75%20-2.2%20-82%20-7%20-84%20-2.2%20-87Z%22/%3E%3Ccircle%20transform%3D%22rotate%2833.75%29%22%20cy%3D%22-80%22%20r%3D%221.3%22/%3E%3Cpath%20transform%3D%22rotate%2845.0%29%22%20d%3D%22M0%20-99L2.2%20-87%207%20-84%202.2%20-82%200%20-75%20-2.2%20-82%20-7%20-84%20-2.2%20-87Z%22/%3E%3Ccircle%20transform%3D%22rotate%2856.25%29%22%20cy%3D%22-80%22%20r%3D%221.3%22/%3E%3Cpath%20transform%3D%22rotate%2867.5%29%22%20d%3D%22M0%20-92L2.2%20-87%207%20-84%202.2%20-82%200%20-75%20-2.2%20-82%20-7%20-84%20-2.2%20-87Z%22/%3E%3Ccircle%20transform%3D%22rotate%2878.75%29%22%20cy%3D%22-80%22%20r%3D%221.3%22/%3E%3Cpath%20transform%3D%22rotate%2890.0%29%22%20d%3D%22M0%20-99L2.2%20-87%207%20-84%202.2%20-82%200%20-75%20-2.2%20-82%20-7%20-84%20-2.2%20-87Z%22/%3E%3Ccircle%20transform%3D%22rotate%28101.25%29%22%20cy%3D%22-80%22%20r%3D%221.3%22/%3E%3Cpath%20transform%3D%22rotate%28112.5%29%22%20d%3D%22M0%20-92L2.2%20-87%207%20-84%202.2%20-82%200%20-75%20-2.2%20-82%20-7%20-84%20-2.2%20-87Z%22/%3E%3Ccircle%20transform%3D%22rotate%28123.75%29%22%20cy%3D%22-80%22%20r%3D%221.3%22/%3E%3Cpath%20transform%3D%22rotate%28135.0%29%22%20d%3D%22M0%20-99L2.2%20-87%207%20-84%202.2%20-82%200%20-75%20-2.2%20-82%20-7%20-84%20-2.2%20-87Z%22/%3E%3Ccircle%20transform%3D%22rotate%28146.25%29%22%20cy%3D%22-80%22%20r%3D%221.3%22/%3E%3Cpath%20transform%3D%22rotate%28157.5%29%22%20d%3D%22M0%20-92L2.2%20-87%207%20-84%202.2%20-82%200%20-75%20-2.2%20-82%20-7%20-84%20-2.2%20-87Z%22/%3E%3Ccircle%20transform%3D%22rotate%28168.75%29%22%20cy%3D%22-80%22%20r%3D%221.3%22/%3E%3Cpath%20transform%3D%22rotate%28180.0%29%22%20d%3D%22M0%20-99L2.2%20-87%207%20-84%202.2%20-82%200%20-75%20-2.2%20-82%20-7%20-84%20-2.2%20-87Z%22/%3E%3Ccircle%20transform%3D%22rotate%28191.25%29%22%20cy%3D%22-80%22%20r%3D%221.3%22/%3E%3Cpath%20transform%3D%22rotate%28202.5%29%22%20d%3D%22M0%20-92L2.2%20-87%207%20-84%202.2%20-82%200%20-75%20-2.2%20-82%20-7%20-84%20-2.2%20-87Z%22/%3E%3Ccircle%20transform%3D%22rotate%28213.75%29%22%20cy%3D%22-80%22%20r%3D%221.3%22/%3E%3Cpath%20transform%3D%22rotate%28225.0%29%22%20d%3D%22M0%20-99L2.2%20-87%207%20-84%202.2%20-82%200%20-75%20-2.2%20-82%20-7%20-84%20-2.2%20-87Z%22/%3E%3Ccircle%20transform%3D%22rotate%28236.25%29%22%20cy%3D%22-80%22%20r%3D%221.3%22/%3E%3Cpath%20transform%3D%22rotate%28247.5%29%22%20d%3D%22M0%20-92L2.2%20-87%207%20-84%202.2%20-82%200%20-75%20-2.2%20-82%20-7%20-84%20-2.2%20-87Z%22/%3E%3Ccircle%20transform%3D%22rotate%28258.75%29%22%20cy%3D%22-80%22%20r%3D%221.3%22/%3E%3Cpath%20transform%3D%22rotate%28270.0%29%22%20d%3D%22M0%20-99L2.2%20-87%207%20-84%202.2%20-82%200%20-75%20-2.2%20-82%20-7%20-84%20-2.2%20-87Z%22/%3E%3Ccircle%20transform%3D%22rotate%28281.25%29%22%20cy%3D%22-80%22%20r%3D%221.3%22/%3E%3Cpath%20transform%3D%22rotate%28292.5%29%22%20d%3D%22M0%20-92L2.2%20-87%207%20-84%202.2%20-82%200%20-75%20-2.2%20-82%20-7%20-84%20-2.2%20-87Z%22/%3E%3Ccircle%20transform%3D%22rotate%28303.75%29%22%20cy%3D%22-80%22%20r%3D%221.3%22/%3E%3Cpath%20transform%3D%22rotate%28315.0%29%22%20d%3D%22M0%20-99L2.2%20-87%207%20-84%202.2%20-82%200%20-75%20-2.2%20-82%20-7%20-84%20-2.2%20-87Z%22/%3E%3Ccircle%20transform%3D%22rotate%28326.25%29%22%20cy%3D%22-80%22%20r%3D%221.3%22/%3E%3Cpath%20transform%3D%22rotate%28337.5%29%22%20d%3D%22M0%20-92L2.2%20-87%207%20-84%202.2%20-82%200%20-75%20-2.2%20-82%20-7%20-84%20-2.2%20-87Z%22/%3E%3Ccircle%20transform%3D%22rotate%28348.75%29%22%20cy%3D%22-80%22%20r%3D%221.3%22/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat!important;-webkit-mask:none!important;mask:none!important}
-html[data-theme="constellation-light"]{--k0:rgba(251,246,234,1.00);--k1:rgba(251,246,234,0.92);--k2:rgba(251,246,234,0.72);--k3:rgba(251,246,234,0.85);--k4:rgba(138,106,48,1.00);--k5:rgba(138,106,48,1.00);--k6:rgba(138,106,48,0.25);--k7:rgba(59,47,28,1.00);--k8:rgba(59,47,28,1.00);--k9:rgba(138,106,48,1.00);--k10:rgba(138,106,48,1.00);--k11:rgba(244,233,208,0.14);--k12:rgba(244,233,208,0.03);--k13:rgba(138,106,48,0.08);--k14:rgba(138,106,48,0.06);--k15:rgba(138,106,48,0.30);--k16:rgba(251,246,234,1.00);--k17:rgba(251,246,234,1.00);--k18:rgba(244,233,208,1.00);--k19:rgba(138,106,48,0.42);--k20:rgba(138,106,48,0.13);--k21:rgba(138,106,48,0.12);--k22:rgba(244,233,208,0.15);--k23:rgba(138,106,48,1.00);--k24:rgba(189,165,116,0.55);--k25:rgba(244,233,208,0.10);--k26:rgba(244,233,208,0.10);--k27:rgba(138,106,48,0.27);--k28:rgba(251,246,234,0.96);--k29:rgba(251,246,234,0.80);--k30:rgba(251,246,234,1.00);--k31:rgba(251,246,234,0.92);--k32:rgba(189,165,116,0.22);--k33:rgba(189,165,116,0.55);--k34:rgba(59,47,28,1.00);--k35:rgba(244,233,208,0.10);--k36:rgba(189,165,116,1.00);--k37:rgba(244,233,208,1.00);--k38:rgba(251,246,234,1.00);--k39:rgba(251,246,234,0.95);--k40:rgba(244,233,208,1.00);--k41:rgba(244,233,208,1.00);--k42:rgba(189,165,116,1.00);--k43:rgba(251,246,234,1.00);--k44:rgba(138,106,48,0.48);--k45:rgba(251,246,234,0.96);--k46:rgba(59,47,28,1.00);--k47:rgba(138,106,48,0.36);--k48:rgba(138,106,48,0.20);--k49:rgba(189,165,116,1.00);--k50:rgba(138,106,48,0.60);--k51:rgba(189,165,116,0.33);--k52:rgba(59,47,28,1.00);--k53:rgba(251,246,234,1.00);--k54:rgba(138,106,48,0.24);--k55:rgba(189,165,116,0.27);--k56:rgba(59,47,28,1.00);--k57:rgba(59,47,28,1.00);--k58:rgba(244,233,208,1.00);--k59:rgba(189,165,116,0.33);--k60:rgba(138,106,48,1.00);--k61:rgba(244,233,208,0.08);--k62:rgba(189,165,116,0.33);--k63:rgba(138,106,48,0.32);--k64:rgba(251,246,234,1.00);--k65:rgba(251,246,234,0.95);--k66:rgba(251,246,234,1.00);--k67:rgba(189,165,116,0.67);--k68:rgba(138,106,48,0.12);--k69:rgba(59,47,28,1.00);--k70:rgba(59,47,28,1.00);--k71:rgba(244,233,208,0.27);--k72:rgba(244,233,208,1.00);--k73:rgba(138,106,48,1.00);--k74:rgba(138,106,48,0.40);--k75:rgba(59,47,28,1.00);--k76:rgba(138,106,48,0.24);--k77:rgba(59,47,28,1.00);--k78:rgba(59,47,28,1.00);--k79:rgba(189,165,116,1.00);--k80:rgba(251,246,234,1.00);--k81:rgba(189,165,116,1.00);--k82:rgba(251,246,234,1.00);--k83:rgba(138,106,48,0.12);--k84:rgba(138,106,48,0.20);--k85:rgba(189,165,116,0.40);--k86:rgba(59,47,28,1.00);--k87:rgba(138,106,48,0.60);--k88:rgba(189,165,116,0.65);--k89:rgba(251,246,234,0.45);--k90:rgba(251,246,234,0.85);--k91:rgba(189,165,116,0.53);--k92:rgba(251,246,234,0.92);--k93:rgba(189,165,116,0.25);--k94:rgba(189,165,116,0.30);--k95:rgba(251,246,234,0.85);--k96:rgba(251,246,234,0.90);--k97:rgba(59,47,28,1.00);--k98:rgba(251,246,234,0.96);--k99:rgba(189,165,116,0.75);--k100:rgba(138,106,48,0.17);--k101:rgba(138,106,48,0.07);--k102:rgba(251,246,234,0.92);--k103:rgba(251,246,234,0.85);--k104:rgba(244,233,208,0.14);--k105:rgba(251,246,234,0.94);--k106:rgba(251,246,234,0.55);--k107:rgba(251,246,234,0.00);--k108:rgba(189,165,116,0.14);--k109:rgba(189,165,116,0.78);--k110:rgba(251,246,234,0.92);--k111:rgba(138,106,48,0.16);--k112:rgba(244,233,208,0.16);--k113:rgba(138,106,48,0.29);--k114:rgba(138,106,48,0.11);--k115:rgba(251,246,234,0.92);--k116:rgba(251,246,234,0.96);--k117:rgba(189,165,116,0.35);--k118:rgba(251,246,234,0.85);--k119:rgba(59,47,28,1.00);--k120:rgba(251,246,234,0.78);--k121:rgba(189,165,116,0.45);--k122:rgba(251,246,234,0.90);--k123:rgba(189,165,116,0.32);--k124:rgba(251,246,234,0.78);--k125:rgba(189,165,116,0.20);--k126:rgba(251,246,234,0.82);--k127:rgba(244,233,208,0.14);--k128:rgba(189,165,116,0.35);--k129:rgba(251,246,234,0.90);--k130:rgba(251,246,234,0.78);--k131:rgba(189,165,116,0.24);--k132:rgba(244,233,208,0.08);--k133:rgba(189,165,116,0.28);--k134:rgba(59,47,28,1.00);--k135:rgba(59,47,28,1.00);--k136:rgba(244,233,208,0.16);--k137:rgba(244,233,208,1.00);--k138:rgba(251,246,234,0.95);--k139:rgba(59,47,28,1.00);--k140:rgba(251,246,234,0.92);--k141:rgba(189,165,116,0.28);--k142:rgba(251,246,234,0.90);--k143:rgba(138,106,48,0.14);--k144:rgba(251,246,234,0.85);--k145:rgba(189,165,116,0.22);--k146:rgba(251,246,234,0.75);--k147:rgba(189,165,116,0.24);--k148:rgba(251,246,234,0.90);--k149:rgba(244,233,208,0.18);--k150:rgba(244,233,208,0.12);--k151:rgba(189,165,116,0.38);--k152:rgba(244,233,208,0.14);--k153:rgba(189,165,116,0.30);--k154:rgba(251,246,234,0.97);--k155:rgba(251,246,234,1.00);--k156:rgba(251,246,234,1.00);--k157:rgba(251,246,234,1.00);--k158:rgba(251,246,234,0.92);--k159:rgba(244,233,208,1.00);--k160:rgba(251,246,234,1.00);--k161:rgba(189,165,116,1.00);--k162:rgba(59,47,28,1.00);--k163:rgba(251,246,234,0.94);--k164:rgba(251,246,234,0.95);--k165:rgba(251,246,234,0.00);--k166:rgba(251,246,234,1.00);--k167:rgba(251,246,234,1.00);--k168:rgba(251,246,234,1.00);--k169:rgba(59,47,28,1.00);--k170:rgba(251,246,234,0.88);--k171:rgba(189,165,116,0.72);--k172:rgba(138,106,48,0.14);--k173:rgba(138,106,48,0.07);--k174:rgba(138,106,48,0.39);--k175:rgba(189,165,116,1.00);--k176:rgba(244,233,208,1.00);--k177:rgba(251,246,234,1.00);--k178:rgba(189,165,116,0.55);--k179:rgba(189,165,116,1.00);--k180:rgba(244,233,208,0.18);--k181:rgba(251,246,234,1.00);--k182:rgba(138,106,48,0.06);--k183:rgba(244,233,208,1.00);--k184:rgba(244,233,208,1.00);--k185:rgba(189,165,116,0.32);--k186:rgba(59,47,28,1.00);--k187:rgba(138,106,48,1.00);--k188:rgba(251,246,234,1.00);--k189:rgba(251,246,234,1.00);--k190:rgba(189,165,116,1.00);--k191:rgba(138,106,48,0.17);--k192:rgba(251,246,234,1.00);--k193:rgba(244,233,208,1.00);--k194:rgba(244,233,208,1.00);--k195:rgba(189,165,116,1.00);--k196:rgba(189,165,116,1.00);--k197:rgba(138,106,48,1.00);--k198:rgba(251,246,234,0.10);--k199:rgba(138,106,48,0.12);--k200:rgba(138,106,48,1.00);--k201:rgba(251,246,234,0.92);--k202:rgba(138,106,48,0.23);--k203:rgba(189,165,116,0.40);--sg-bg:#fbf6ea;--sg-fg:#3b2f1c;--sg-line:#8a6a30}
+html[data-theme="constellation-light"]{--k0:rgba(251,246,234,1.00);--k1:rgba(251,246,234,0.92);--k2:rgba(251,246,234,0.72);--k3:rgba(251,246,234,0.85);--k4:rgba(138,106,48,1.00);--k5:rgba(138,106,48,1.00);--k6:rgba(138,106,48,0.25);--k7:rgba(59,47,28,1.00);--k8:rgba(59,47,28,1.00);--k9:rgba(138,106,48,1.00);--k10:rgba(138,106,48,1.00);--k11:rgba(244,233,208,0.14);--k12:rgba(244,233,208,0.03);--k13:rgba(138,106,48,0.08);--k14:rgba(138,106,48,0.06);--k15:rgba(138,106,48,0.30);--k16:rgba(251,246,234,1.00);--k17:rgba(230,219,197,1.00);--k18:rgba(36,100,83,1.00);--k19:rgba(138,106,48,0.42);--k20:rgba(138,106,48,0.13);--k21:rgba(138,106,48,0.12);--k22:rgba(244,233,208,0.15);--k23:rgba(250,246,238,1.00);--k24:rgba(189,165,116,0.55);--k25:rgba(244,233,208,0.10);--k26:rgba(244,233,208,0.10);--k27:rgba(138,106,48,0.27);--k28:rgba(251,246,234,0.96);--k29:rgba(251,246,234,0.80);--k30:rgba(251,246,234,1.00);--k31:rgba(251,246,234,0.92);--k32:rgba(189,165,116,0.22);--k33:rgba(189,165,116,0.55);--k34:rgba(59,47,28,1.00);--k35:rgba(244,233,208,0.10);--k36:rgba(189,165,116,1.00);--k37:rgba(244,233,208,1.00);--k38:rgba(251,246,234,1.00);--k39:rgba(251,246,234,0.95);--k40:rgba(244,233,208,1.00);--k41:rgba(244,233,208,1.00);--k42:rgba(189,165,116,1.00);--k43:rgba(251,246,234,1.00);--k44:rgba(138,106,48,0.48);--k45:rgba(251,246,234,0.96);--k46:rgba(59,47,28,1.00);--k47:rgba(138,106,48,0.36);--k48:rgba(138,106,48,0.20);--k49:rgba(189,165,116,1.00);--k50:rgba(138,106,48,0.60);--k51:rgba(189,165,116,0.33);--k52:rgba(59,47,28,1.00);--k53:rgba(251,246,234,1.00);--k54:rgba(138,106,48,0.24);--k55:rgba(189,165,116,0.27);--k56:rgba(59,47,28,1.00);--k57:rgba(59,47,28,1.00);--k58:rgba(244,233,208,1.00);--k59:rgba(189,165,116,0.33);--k60:rgba(138,106,48,1.00);--k61:rgba(244,233,208,0.08);--k62:rgba(189,165,116,0.33);--k63:rgba(138,106,48,0.32);--k64:rgba(251,246,234,1.00);--k65:rgba(251,246,234,0.95);--k66:rgba(251,246,234,1.00);--k67:rgba(189,165,116,0.67);--k68:rgba(138,106,48,0.12);--k69:rgba(59,47,28,1.00);--k70:rgba(59,47,28,1.00);--k71:rgba(244,233,208,0.27);--k72:rgba(244,233,208,1.00);--k73:rgba(138,106,48,1.00);--k74:rgba(138,106,48,0.40);--k75:rgba(59,47,28,1.00);--k76:rgba(138,106,48,0.24);--k77:rgba(59,47,28,1.00);--k78:rgba(59,47,28,1.00);--k79:rgba(189,165,116,1.00);--k80:rgba(251,246,234,1.00);--k81:rgba(189,165,116,1.00);--k82:rgba(251,246,234,1.00);--k83:rgba(138,106,48,0.12);--k84:rgba(138,106,48,0.20);--k85:rgba(189,165,116,0.40);--k86:rgba(59,47,28,1.00);--k87:rgba(138,106,48,0.60);--k88:rgba(189,165,116,0.65);--k89:rgba(251,246,234,0.45);--k90:rgba(251,246,234,0.85);--k91:rgba(189,165,116,0.53);--k92:rgba(251,246,234,0.92);--k93:rgba(189,165,116,0.25);--k94:rgba(189,165,116,0.30);--k95:rgba(251,246,234,0.85);--k96:rgba(251,246,234,0.90);--k97:rgba(59,47,28,1.00);--k98:rgba(251,246,234,0.96);--k99:rgba(189,165,116,0.75);--k100:rgba(138,106,48,0.17);--k101:rgba(138,106,48,0.07);--k102:rgba(251,246,234,0.92);--k103:rgba(251,246,234,0.85);--k104:rgba(244,233,208,0.14);--k105:rgba(251,246,234,0.94);--k106:rgba(251,246,234,0.55);--k107:rgba(251,246,234,0.00);--k108:rgba(189,165,116,0.14);--k109:rgba(189,165,116,0.78);--k110:rgba(251,246,234,0.92);--k111:rgba(138,106,48,0.16);--k112:rgba(244,233,208,0.16);--k113:rgba(138,106,48,0.29);--k114:rgba(138,106,48,0.11);--k115:rgba(251,246,234,0.92);--k116:rgba(251,246,234,0.96);--k117:rgba(189,165,116,0.35);--k118:rgba(251,246,234,0.85);--k119:rgba(59,47,28,1.00);--k120:rgba(251,246,234,0.78);--k121:rgba(189,165,116,0.45);--k122:rgba(251,246,234,0.90);--k123:rgba(189,165,116,0.32);--k124:rgba(251,246,234,0.78);--k125:rgba(189,165,116,0.20);--k126:rgba(251,246,234,0.82);--k127:rgba(244,233,208,0.14);--k128:rgba(189,165,116,0.35);--k129:rgba(251,246,234,0.90);--k130:rgba(251,246,234,0.78);--k131:rgba(189,165,116,0.24);--k132:rgba(244,233,208,0.08);--k133:rgba(189,165,116,0.28);--k134:rgba(59,47,28,1.00);--k135:rgba(59,47,28,1.00);--k136:rgba(244,233,208,0.16);--k137:rgba(244,233,208,1.00);--k138:rgba(251,246,234,0.95);--k139:rgba(59,47,28,1.00);--k140:rgba(251,246,234,0.92);--k141:rgba(189,165,116,0.28);--k142:rgba(251,246,234,0.90);--k143:rgba(138,106,48,0.14);--k144:rgba(251,246,234,0.85);--k145:rgba(189,165,116,0.22);--k146:rgba(251,246,234,0.75);--k147:rgba(189,165,116,0.24);--k148:rgba(251,246,234,0.90);--k149:rgba(244,233,208,0.18);--k150:rgba(244,233,208,0.12);--k151:rgba(189,165,116,0.38);--k152:rgba(244,233,208,0.14);--k153:rgba(189,165,116,0.30);--k154:rgba(251,246,234,0.97);--k155:rgba(251,246,234,1.00);--k156:rgba(251,246,234,1.00);--k157:rgba(251,246,234,1.00);--k158:rgba(251,246,234,0.92);--k159:rgba(244,233,208,1.00);--k160:rgba(251,246,234,1.00);--k161:rgba(189,165,116,1.00);--k162:rgba(59,47,28,1.00);--k163:rgba(251,246,234,0.94);--k164:rgba(251,246,234,0.95);--k165:rgba(251,246,234,0.00);--k166:rgba(251,246,234,1.00);--k167:rgba(251,246,234,1.00);--k168:rgba(251,246,234,1.00);--k169:rgba(59,47,28,1.00);--k170:rgba(251,246,234,0.88);--k171:rgba(189,165,116,0.72);--k172:rgba(138,106,48,0.14);--k173:rgba(138,106,48,0.07);--k174:rgba(138,106,48,0.39);--k175:rgba(189,165,116,1.00);--k176:rgba(244,233,208,1.00);--k177:rgba(251,246,234,1.00);--k178:rgba(189,165,116,0.55);--k179:rgba(189,165,116,1.00);--k180:rgba(244,233,208,0.18);--k181:rgba(251,246,234,1.00);--k182:rgba(138,106,48,0.06);--k183:rgba(244,233,208,1.00);--k184:rgba(244,233,208,1.00);--k185:rgba(189,165,116,0.32);--k186:rgba(59,47,28,1.00);--k187:rgba(31,92,76,1.00);--k188:rgba(47,125,105,1.00);--k189:rgba(31,92,76,1.00);--k190:rgba(23,70,58,1.00);--k191:rgba(31,92,76,0.24);--k192:rgba(36,100,83,1.00);--k193:rgba(59,141,119,1.00);--k194:rgba(93,166,145,1.00);--k195:rgba(31,92,76,1.00);--k196:rgba(23,70,58,1.00);--k197:rgba(23,70,58,1.00);--k198:rgba(31,92,76,0.12);--k199:rgba(31,92,76,0.18);--k200:rgba(138,106,48,1.00);--k201:rgba(251,246,234,0.92);--k202:rgba(138,106,48,0.23);--k203:rgba(189,165,116,0.40);--sg-bg:#fbf6ea;--sg-fg:#3b2f1c;--sg-line:#8a6a30}
 html[data-theme="constellation-light"] #ball{background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%22-30%20-30%2060%2060%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%238a6a30%22%20stroke-width%3D%221.6%22%3E%3Ccircle%20r%3D%2217%22/%3E%3Cellipse%20rx%3D%2227%22%20ry%3D%228%22%20transform%3D%22rotate%28-24%29%22/%3E%3C/g%3E%3Cpath%20fill%3D%22%238a6a30%22%20d%3D%22M0-28Q2-6%2014%200Q2%206%200%2028Q-2%206-14%200Q-2-6%200-28Z%22/%3E%3Ccircle%20r%3D%222.5%22%20fill%3D%22none%22%20stroke%3D%22%238a6a30%22/%3E%3C/svg%3E") center/78% no-repeat,#fbf6ea!important;border:1.5px solid #8a6a30!important;box-shadow:0 0 16px #8a6a3088!important}
 html[data-theme="constellation-light"] #ball::before,html[data-theme="constellation-light"] #ball::after{content:none!important}
 html[data-theme="constellation-light"] #ticks{left:-160px!important;top:-160px!important;width:320px!important;height:320px!important;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%22-100%20-100%20200%20200%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%238a6a30%22%3E%3Ccircle%20r%3D%2284%22%20stroke-width%3D%221.2%22/%3E%3Ccircle%20r%3D%2276%22%20stroke-width%3D%22.6%22%20stroke-dasharray%3D%221%205%22/%3E%3C/g%3E%3Cg%20fill%3D%22%238a6a30%22%3E%3Cpath%20transform%3D%22rotate%280.0%29%22%20d%3D%22M0%20-99L2.2%20-87%207%20-84%202.2%20-82%200%20-75%20-2.2%20-82%20-7%20-84%20-2.2%20-87Z%22/%3E%3Ccircle%20transform%3D%22rotate%2811.25%29%22%20cy%3D%22-80%22%20r%3D%221.3%22/%3E%3Cpath%20transform%3D%22rotate%2822.5%29%22%20d%3D%22M0%20-92L2.2%20-87%207%20-84%202.2%20-82%200%20-75%20-2.2%20-82%20-7%20-84%20-2.2%20-87Z%22/%3E%3Ccircle%20transform%3D%22rotate%2833.75%29%22%20cy%3D%22-80%22%20r%3D%221.3%22/%3E%3Cpath%20transform%3D%22rotate%2845.0%29%22%20d%3D%22M0%20-99L2.2%20-87%207%20-84%202.2%20-82%200%20-75%20-2.2%20-82%20-7%20-84%20-2.2%20-87Z%22/%3E%3Ccircle%20transform%3D%22rotate%2856.25%29%22%20cy%3D%22-80%22%20r%3D%221.3%22/%3E%3Cpath%20transform%3D%22rotate%2867.5%29%22%20d%3D%22M0%20-92L2.2%20-87%207%20-84%202.2%20-82%200%20-75%20-2.2%20-82%20-7%20-84%20-2.2%20-87Z%22/%3E%3Ccircle%20transform%3D%22rotate%2878.75%29%22%20cy%3D%22-80%22%20r%3D%221.3%22/%3E%3Cpath%20transform%3D%22rotate%2890.0%29%22%20d%3D%22M0%20-99L2.2%20-87%207%20-84%202.2%20-82%200%20-75%20-2.2%20-82%20-7%20-84%20-2.2%20-87Z%22/%3E%3Ccircle%20transform%3D%22rotate%28101.25%29%22%20cy%3D%22-80%22%20r%3D%221.3%22/%3E%3Cpath%20transform%3D%22rotate%28112.5%29%22%20d%3D%22M0%20-92L2.2%20-87%207%20-84%202.2%20-82%200%20-75%20-2.2%20-82%20-7%20-84%20-2.2%20-87Z%22/%3E%3Ccircle%20transform%3D%22rotate%28123.75%29%22%20cy%3D%22-80%22%20r%3D%221.3%22/%3E%3Cpath%20transform%3D%22rotate%28135.0%29%22%20d%3D%22M0%20-99L2.2%20-87%207%20-84%202.2%20-82%200%20-75%20-2.2%20-82%20-7%20-84%20-2.2%20-87Z%22/%3E%3Ccircle%20transform%3D%22rotate%28146.25%29%22%20cy%3D%22-80%22%20r%3D%221.3%22/%3E%3Cpath%20transform%3D%22rotate%28157.5%29%22%20d%3D%22M0%20-92L2.2%20-87%207%20-84%202.2%20-82%200%20-75%20-2.2%20-82%20-7%20-84%20-2.2%20-87Z%22/%3E%3Ccircle%20transform%3D%22rotate%28168.75%29%22%20cy%3D%22-80%22%20r%3D%221.3%22/%3E%3Cpath%20transform%3D%22rotate%28180.0%29%22%20d%3D%22M0%20-99L2.2%20-87%207%20-84%202.2%20-82%200%20-75%20-2.2%20-82%20-7%20-84%20-2.2%20-87Z%22/%3E%3Ccircle%20transform%3D%22rotate%28191.25%29%22%20cy%3D%22-80%22%20r%3D%221.3%22/%3E%3Cpath%20transform%3D%22rotate%28202.5%29%22%20d%3D%22M0%20-92L2.2%20-87%207%20-84%202.2%20-82%200%20-75%20-2.2%20-82%20-7%20-84%20-2.2%20-87Z%22/%3E%3Ccircle%20transform%3D%22rotate%28213.75%29%22%20cy%3D%22-80%22%20r%3D%221.3%22/%3E%3Cpath%20transform%3D%22rotate%28225.0%29%22%20d%3D%22M0%20-99L2.2%20-87%207%20-84%202.2%20-82%200%20-75%20-2.2%20-82%20-7%20-84%20-2.2%20-87Z%22/%3E%3Ccircle%20transform%3D%22rotate%28236.25%29%22%20cy%3D%22-80%22%20r%3D%221.3%22/%3E%3Cpath%20transform%3D%22rotate%28247.5%29%22%20d%3D%22M0%20-92L2.2%20-87%207%20-84%202.2%20-82%200%20-75%20-2.2%20-82%20-7%20-84%20-2.2%20-87Z%22/%3E%3Ccircle%20transform%3D%22rotate%28258.75%29%22%20cy%3D%22-80%22%20r%3D%221.3%22/%3E%3Cpath%20transform%3D%22rotate%28270.0%29%22%20d%3D%22M0%20-99L2.2%20-87%207%20-84%202.2%20-82%200%20-75%20-2.2%20-82%20-7%20-84%20-2.2%20-87Z%22/%3E%3Ccircle%20transform%3D%22rotate%28281.25%29%22%20cy%3D%22-80%22%20r%3D%221.3%22/%3E%3Cpath%20transform%3D%22rotate%28292.5%29%22%20d%3D%22M0%20-92L2.2%20-87%207%20-84%202.2%20-82%200%20-75%20-2.2%20-82%20-7%20-84%20-2.2%20-87Z%22/%3E%3Ccircle%20transform%3D%22rotate%28303.75%29%22%20cy%3D%22-80%22%20r%3D%221.3%22/%3E%3Cpath%20transform%3D%22rotate%28315.0%29%22%20d%3D%22M0%20-99L2.2%20-87%207%20-84%202.2%20-82%200%20-75%20-2.2%20-82%20-7%20-84%20-2.2%20-87Z%22/%3E%3Ccircle%20transform%3D%22rotate%28326.25%29%22%20cy%3D%22-80%22%20r%3D%221.3%22/%3E%3Cpath%20transform%3D%22rotate%28337.5%29%22%20d%3D%22M0%20-92L2.2%20-87%207%20-84%202.2%20-82%200%20-75%20-2.2%20-82%20-7%20-84%20-2.2%20-87Z%22/%3E%3Ccircle%20transform%3D%22rotate%28348.75%29%22%20cy%3D%22-80%22%20r%3D%221.3%22/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat!important;-webkit-mask:none!important;mask:none!important}
@@ -5463,5 +5488,1202 @@ const view=el=>{card.querySelectorAll(".set-subview").forEach(x=>x.classList.tog
 $("logsNav").onclick=()=>view(logs);logs.querySelector(".set-back").onclick=()=>view($("setMenu"));
 })();
 </script>
+
+<!-- ======================================================================= -->
+<!-- THE SYSTEM v56 UPGRADE: Recurring Engine + Unified Scenarios + Theme AA -->
+<!-- ======================================================================= -->
+<style id="sys-v56-css">
+/* --- Unified Scenario UI --- */
+#activeScenariosCard{
+  margin:12px 0;padding:12px 14px;border-radius:12px;
+  border:1px solid var(--k6,rgba(0,240,255,0.28));
+  background:var(--k2,rgba(8,14,28,0.78));
+}
+#activeScenariosCard .asc-head{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;
+}
+#activeScenariosCard .asc-title{
+  font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--k4,#00f0ff);
+}
+#activeScenariosCard .asc-item{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:8px 10px;margin-top:6px;border-radius:9px;
+  border:1px solid var(--k15,rgba(255,255,255,0.12));
+  background:var(--k11,rgba(255,255,255,0.04));
+}
+#activeScenariosCard .asc-meta{min-width:0;flex:1}
+#activeScenariosCard .asc-name{font-size:13px;font-weight:700;color:var(--k7,#f0f9ff);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#activeScenariosCard .asc-sub{font-size:11px;color:var(--k97,#94a3b8);margin-top:2px}
+#activeScenariosCard .asc-bar{height:5px;border-radius:999px;background:var(--k17,rgba(255,255,255,0.12));margin-top:5px;overflow:hidden}
+#activeScenariosCard .asc-bar>i{display:block;height:100%;background:var(--k18,#00f0ff);border-radius:999px}
+#activeScenariosCard .asc-go{padding:6px 10px!important;min-height:32px!important;font-size:11px!important;white-space:nowrap}
+
+.scen-card{border-radius:12px;padding:12px;margin-bottom:10px;border:1px solid var(--k6,rgba(0,240,255,0.28));background:var(--k2,rgba(10,16,32,0.85))}
+.scen-card.main{border-color:#d4b475}
+.scen-card.sub{border-color:var(--k4,#38bdf8)}
+.scen-card.expired,.scen-card.failed{opacity:.78;border-color:rgba(220,70,70,0.55)}
+.scen-card.completed{border-color:rgba(52,211,153,0.6)}
+.scen-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.scen-head h4{margin:0;font-size:14.5px;color:var(--k7,#f0f9ff)}
+.scen-badges{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}
+.scen-badge{font-size:10px;font-weight:700;padding:2px 7px;border-radius:999px;letter-spacing:.05em;text-transform:uppercase;border:1px solid currentColor;opacity:.92}
+.scen-badge.easy{color:#34d399}.scen-badge.normal{color:#60a5fa}.scen-badge.hard{color:#f59e0b}.scen-badge.extreme{color:#f87171}
+.scen-badge.status{color:#e8cf96}
+.scen-obj-list{display:flex;flex-direction:column;gap:6px;margin:10px 0}
+.scen-obj{display:flex;align-items:center;gap:8px;padding:7px 9px;border-radius:8px;border:1px solid var(--k15,rgba(255,255,255,0.1));background:var(--k11,rgba(255,255,255,0.03));font-size:12.5px}
+.scen-obj.done{opacity:.68}
+.scen-obj.done .scen-obj-txt{text-decoration:line-through}
+.scen-obj-chk{width:22px;height:22px;min-width:22px;border-radius:6px;border:1.5px solid var(--k4,#38bdf8);display:grid;place-content:center;font-weight:800;font-size:12px;background:transparent;color:var(--k7,#f0f9ff);padding:0;cursor:pointer}
+.scen-obj-chk.done{background:#10b981;border-color:#10b981;color:#fff}
+.scen-obj-chk:disabled{opacity:.5;cursor:default}
+.scen-obj-body{flex:1;min-width:0}
+.scen-obj-prog{font-size:10.5px;color:var(--k97,#94a3b8);margin-top:2px}
+.scen-obj-row{display:grid;grid-template-columns:1fr 118px 62px auto;gap:6px;align-items:center;margin-top:6px}
+@media(max-width:480px){.scen-obj-row{grid-template-columns:1fr 1fr;}}
+.scen-hist-item{padding:7px 0;border-bottom:1px solid var(--k15,rgba(255,255,255,0.1));font-size:12px}
+.scen-hist-item:last-child{border-bottom:0}
+
+/* --- Recurring Controls inside #schedDlg & Task/Habit Rows --- */
+.sched-meta-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.sched-pill.paused{opacity:.7;border-style:dashed}
+.sched-pill.missed{border-color:#ef4444!important;color:#f87171!important}
+.sched-pill.skipped{opacity:.65}
+.sched-pill.ended{opacity:.55;text-decoration:line-through}
+.sched-hist-box{margin-top:10px;padding:8px 10px;border-radius:8px;background:rgba(0,0,0,0.18);max-height:130px;overflow:auto;font-size:11.5px}
+
+/* --- Constellation Light: Complete WCAG AA Contrast Audit Overrides --- */
+html[data-theme="constellation-light"] .btn-primary,
+html[data-theme="constellation-light"] button.btn-primary,
+html[data-theme="constellation-light"] .orv-subtabs button.on,
+html[data-theme="constellation-light"] #offerCard .offBtns button:first-child,
+html[data-theme="constellation-light"] .nav-tabs .tab-btn.active i,
+html[data-theme="constellation-light"] .plus{
+  background:linear-gradient(135deg,#2d7360,#1d5244)!important;
+  color:#faf6ee!important;
+  border:1.5px solid #163f34!important;
+  box-shadow:0 2px 8px rgba(29,82,68,0.28)!important;
+  text-shadow:none!important;
+}
+html[data-theme="constellation-light"] .btn-primary:hover,
+html[data-theme="constellation-light"] .orv-subtabs button.on:hover{
+  background:linear-gradient(135deg,#245e4e,#174236)!important;
+  color:#ffffff!important;
+}
+html[data-theme="constellation-light"] .btn-primary:disabled,
+html[data-theme="constellation-light"] button:disabled{
+  background:#dfd5c2!important;
+  color:#5b4f41!important;
+  border-color:#b8aa92!important;
+  box-shadow:none!important;
+  opacity:.85!important;
+  cursor:not-allowed!important;
+}
+html[data-theme="constellation-light"] .btn-ghost,
+html[data-theme="constellation-light"] .btn-secondary,
+html[data-theme="constellation-light"] .orv-subtabs button,
+html[data-theme="constellation-light"] .sched-edit-btn,
+html[data-theme="constellation-light"] #offerCard .offBtns button:last-child{
+  background:#efe6d4!important;
+  color:#2a2118!important;
+  border:1px solid #8c6d3b!important;
+  box-shadow:none!important;
+}
+html[data-theme="constellation-light"] .btn-ghost:hover,
+html[data-theme="constellation-light"] .orv-subtabs button:hover{
+  background:#e4d6bb!important;
+  color:#1c150e!important;
+}
+html[data-theme="constellation-light"] .btn-del{
+  background:#f7e4e4!important;
+  color:#8f1d1d!important;
+  border:1px solid #c26868!important;
+}
+html[data-theme="constellation-light"] input,
+html[data-theme="constellation-light"] select,
+html[data-theme="constellation-light"] textarea,
+html[data-theme="constellation-light"] .sys-input,
+html[data-theme="constellation-light"] .sys-select{
+  background:#fffcf6!important;
+  color:#221a12!important;
+  border:1.5px solid #8c6d3b!important;
+}
+html[data-theme="constellation-light"] input::placeholder,
+html[data-theme="constellation-light"] textarea::placeholder{
+  color:#6b5b47!important;opacity:1!important;
+}
+html[data-theme="constellation-light"] input:focus,
+html[data-theme="constellation-light"] select:focus,
+html[data-theme="constellation-light"] textarea:focus,
+html[data-theme="constellation-light"] button:focus-visible{
+  outline:2px solid #1d5244!important;
+  outline-offset:2px!important;
+}
+html[data-theme="constellation-light"] .xp-track,
+html[data-theme="constellation-light"] .prob-track,
+html[data-theme="constellation-light"] #activeScenariosCard .asc-bar{
+  background:#e4d8c0!important;
+  border:1px solid #9d8252!important;
+}
+html[data-theme="constellation-light"] .xp-fill,
+html[data-theme="constellation-light"] .prob-fill,
+html[data-theme="constellation-light"] #activeScenariosCard .asc-bar>i{
+  background:linear-gradient(90deg,#1d5244,#2f7d69)!important;
+}
+html[data-theme="constellation-light"] #activeScenariosCard,
+html[data-theme="constellation-light"] .scen-card{
+  background:#fbf6ec!important;
+  border-color:#9b7d48!important;
+  color:#221a12!important;
+}
+html[data-theme="constellation-light"] #activeScenariosCard .asc-title,
+html[data-theme="constellation-light"] #activeScenariosCard .asc-name,
+html[data-theme="constellation-light"] .scen-head h4,
+html[data-theme="constellation-light"] .scen-obj-txt{
+  color:#221a12!important;
+}
+html[data-theme="constellation-light"] #activeScenariosCard .asc-sub,
+html[data-theme="constellation-light"] .scen-obj-prog,
+html[data-theme="constellation-light"] .sched-hist-box{
+  color:#524232!important;
+}
+html[data-theme="constellation-light"] .sched-hist-box{
+  background:#efe6d4!important;
+  border:1px solid #c5b08a!important;
+}
+html[data-theme="constellation-light"] .scen-badge.easy{color:#165b41!important;background:#e1f3ec!important}
+html[data-theme="constellation-light"] .scen-badge.normal{color:#1e4a7a!important;background:#e3eef9!important}
+html[data-theme="constellation-light"] .scen-badge.hard{color:#7c470b!important;background:#fbedd6!important}
+html[data-theme="constellation-light"] .scen-badge.extreme{color:#8f1d1d!important;background:#fae2e2!important}
+html[data-theme="constellation-light"] .scen-badge.status{color:#4a3518!important;background:#efe4c8!important}
+html[data-theme="constellation-light"] .scen-obj-chk{
+  border-color:#1d5244!important;
+  color:#1d5244!important;
+  background:#fffcf6!important;
+}
+html[data-theme="constellation-light"] .scen-obj-chk.done{
+  background:#1d5244!important;
+  border-color:#163f34!important;
+  color:#faf6ee!important;
+}
+html[data-theme="constellation-light"] #qNav{border-bottom-color:rgba(140,109,59,0.45)!important}
+html[data-theme="constellation-light"] #qNav button{color:#5c4b39!important;text-shadow:none!important}
+html[data-theme="constellation-light"] #qNav button.on{color:#1d5244!important;text-shadow:none!important}
+html[data-theme="constellation-light"] #qLine{background:#1d5244!important;box-shadow:none!important}
+html[data-theme="constellation-light"] .sched-pill,
+html[data-theme="constellation-light"] .orv-pill{
+  background:#ebe0c9!important;color:#2c2217!important;border:1px solid #9d8252!important;
+}
+html[data-theme="constellation-light"] .sched-pill.done{background:#d7ede5!important;color:#144d38!important;border-color:#2d7360!important}
+html[data-theme="constellation-light"] .sched-pill.missed{background:#f9e0e0!important;color:#8a1c1c!important;border-color:#b84949!important}
+html[data-theme="constellation-light"] #dock button{color:#5c4b39!important}
+html[data-theme="constellation-light"] #dock button.on{color:#1d5244!important;background:transparent!important;border-color:transparent!important;box-shadow:none!important;text-shadow:none!important;filter:none!important}
+html[data-theme="constellation-light"] dialog,
+html[data-theme="constellation-light"] .addDlg,
+html[data-theme="constellation-light"] #schedDlg,
+html[data-theme="constellation-light"] #noteDlg{
+  background:#faf4e8!important;
+  color:#221a12!important;
+  border:1.5px solid #8c6d3b!important;
+}
+html[data-theme="constellation-light"] .orv-card.gold{
+  border-color:#8c6d3b!important;
+  background:#f8eed8!important;
+}
+html[data-theme="constellation-light"] #offerCard{
+  background:#fbf3df!important;
+  border:2px solid #8c6d3b!important;
+  color:#221a12!important;
+}
+html[data-theme="constellation-light"] #offerCard h3{color:#6d4a13!important}
+html[data-theme="constellation-light"] #offerCard p{color:#2c2217!important}
+html[data-theme="constellation-light"] .sched-days button{
+  background:#efe6d4!important;color:#2a2118!important;border:1px solid #8c6d3b!important;
+}
+html[data-theme="constellation-light"] .sched-days button.on{
+  background:#1d5244!important;color:#faf6ee!important;border-color:#163f34!important;
+}
+
+/* === GLOBAL FLAT BOTTOM NAVIGATION (ALL THEMES — ZERO BACKLIGHT/GLOW) === */
+#dock,
+#dock::before,
+#dock::after,
+#dock button,
+#dock button::before,
+#dock button::after,
+#dock button.on,
+#dock button.on::before,
+#dock button.on::after,
+#dock button span,
+#dock svg,
+#dock button.on svg,
+#notch,
+#notch::before,
+#notch::after,
+#notch i,
+#notch i::before,
+#notch i::after,
+#notch svg,
+#notch svg path{
+  box-shadow:none!important;
+  text-shadow:none!important;
+  filter:none!important;
+}
+#dock button,
+#dock button.on,
+#dock button:hover,
+#dock button:focus,
+#dock button:active{
+  background:transparent!important;
+  background-image:none!important;
+}
+#dock::before,
+#dock::after,
+#dock button::before,
+#dock button::after{
+  content:none!important;
+  background:none!important;
+}
+#dock button:active svg{
+  opacity:.78;
+}
+#dock button.on:focus-visible,
+#dock button:focus-visible{
+  outline:2px solid currentColor!important;
+  outline-offset:-3px!important;
+}
+
+/* Ensure Constellation Dark bottom nav stays strictly free of backlighting everywhere */
+html[data-theme="constellation-dark"] #dock,
+html[data-theme="constellation-dark"] #dock button,
+html[data-theme="constellation-dark"] #dock button.on,
+html[data-theme="constellation-dark"] #dock button.on svg,
+html[data-theme="constellation-dark"] #notch i,
+html[data-theme="constellation-dark"] #notch svg path{
+  box-shadow:none!important;
+  filter:none!important;
+  text-shadow:none!important;
+}
+</style>
+
+<script id="sys-v56-engine">
+(function(){
+  "use strict";
+
+  // ---------------------------------------------------------------------------
+  // 0. SAFE LOCAL DATE HELPERS (Local Timezone, Leap Years, Month Lengths)
+  // ---------------------------------------------------------------------------
+  function localDateStr(d){
+    const dt = d instanceof Date ? d : new Date(d);
+    return dt.getFullYear() + "-" + String(dt.getMonth()+1).padStart(2,"0") + "-" + String(dt.getDate()).padStart(2,"0");
+  }
+  function parseLocalDate(iso){
+    const [y,m,day] = String(iso).slice(0,10).split("-").map(Number);
+    return new Date(y, (m||1)-1, day||1, 0, 0, 0, 0);
+  }
+  function addDays(iso, n){
+    const d = parseLocalDate(iso);
+    d.setDate(d.getDate() + n);
+    return localDateStr(d);
+  }
+  function daysInMonth(year, month1){
+    return new Date(year, month1, 0).getDate(); // handles Feb 29 leap years automatically
+  }
+  function clampedMonthDate(year, month1, desiredDay){
+    const maxD = daysInMonth(year, month1);
+    const d = Math.max(1, Math.min(desiredDay, maxD));
+    return year + "-" + String(month1).padStart(2,"0") + "-" + String(d).padStart(2,"0");
+  }
+  function localWeekKey(iso){
+    const d = parseLocalDate(iso);
+    const dow = d.getDay(); // 0=Sun..6=Sat
+    const monday = new Date(d);
+    monday.setDate(d.getDate() - ((dow + 6) % 7));
+    return localDateStr(monday);
+  }
+  function localMonthKey(iso){ return String(iso).slice(0,7); }
+  function uid(prefix){ return prefix + "_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2,7); }
+  function escHtml(s){ return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+  function daysBetween(isoA, isoB){
+    return Math.round((parseLocalDate(isoB) - parseLocalDate(isoA)) / 86400000);
+  }
+
+  // ---------------------------------------------------------------------------
+  // 1. PERFORMANCE: Coalesced save helper (keeps saveState() safe + fast)
+  // ---------------------------------------------------------------------------
+  let _saveTimer = 0;
+  function saveStateSoon(){
+    clearTimeout(_saveTimer);
+    _saveTimer = setTimeout(()=>{ if(typeof saveState==="function") saveState(); }, 180);
+  }
+  window.addEventListener("pagehide", ()=>{ if(_saveTimer){ clearTimeout(_saveTimer); _saveTimer=0; if(typeof saveState==="function") saveState(); }});
+
+  // ---------------------------------------------------------------------------
+  // 2. PHASE 1 — TRUE RECURRING TASK ENGINE (window.RecurringEngine)
+  // ---------------------------------------------------------------------------
+  const PENALTY_XP = 20, PENALTY_GOLD = 5;
+
+  function ensureRecurringArrays(){
+    if(!Array.isArray(state.recurringSchedules)) state.recurringSchedules = [];
+    if(!state.recurringPenaltyLog || typeof state.recurringPenaltyLog !== "object") state.recurringPenaltyLog = {};
+  }
+
+  function isScheduleDueOnDate(sched, iso){
+    if(!sched || sched.status === "paused" || sched.status === "ended") return false;
+    if(sched.startDate && iso < sched.startDate) return false;
+    if(sched.endDate && iso > sched.endDate) return false;
+    const d = parseLocalDate(iso);
+    const y = d.getFullYear(), m = d.getMonth()+1, day = d.getDate(), dow = d.getDay();
+    const r = sched.rule || {};
+    if(r.type === "daily") return true;
+    if(r.type === "weekly_days") return Array.isArray(r.days) && r.days.includes(dow);
+    if(r.type === "monthly_day") {
+      const target = Math.min(Math.max(1, +r.day || 1), daysInMonth(y, m));
+      return day === target;
+    }
+    if(r.type === "annual") {
+      const tm = Math.min(12, Math.max(1, +r.month || 1));
+      const td = Math.min(Math.max(1, +r.day || 1), daysInMonth(y, tm));
+      return m === tm && day === td;
+    }
+    if(r.type === "weekly_count") return true; // checked against period quota
+    if(r.type === "monthly_count") return true; // checked against period quota
+    return false;
+  }
+
+  function periodKeyFor(sched, iso){
+    const r = sched.rule || {};
+    if(r.type === "weekly_count") return "wk:" + localWeekKey(iso);
+    if(r.type === "monthly_count") return "mo:" + localMonthKey(iso);
+    return "d:" + iso;
+  }
+
+  function countCompletionsInPeriod(sched, pKey){
+    const h = Array.isArray(sched.history) ? sched.history : [];
+    return h.filter(e => e.status === "completed" && e.periodKey === pKey).length;
+  }
+
+  function hasOccurrenceKey(sched, occKey){
+    const h = Array.isArray(sched.history) ? sched.history : [];
+    if(h.some(e => e.occKey === occKey)) return true;
+    return false;
+  }
+
+  function syncLegacyItemsToSchedules(){
+    ensureRecurringArrays();
+    const today = localDateStr(new Date());
+    const attach = (arr, kind) => {
+      (arr || []).forEach(item => {
+        if(!item || !item.sched || !item.sched.type || item.sched.type === "none") return;
+        let sch = state.recurringSchedules.find(s => s.id === item.schedId || (s.kind === kind && s.sourceId === item.id));
+        if(!sch){
+          const sid = item.schedId || uid("rec");
+          item.schedId = sid;
+          sch = {
+            id: sid,
+            kind,
+            sourceId: item.id || uid(kind),
+            title: item.text || item.name || (kind === "daily" ? "Habit" : "Task"),
+            cat: item.cat || "General",
+            tier: item.tier || "med",
+            xp: item.xp || 15,
+            rule: Object.assign({}, item.sched),
+            status: "active", // active | paused | ended
+            startDate: item.schedStart || today,
+            endDate: null,
+            lastCheckedDate: today,
+            skippedKeys: [],
+            penalizedKeys: [],
+            history: []
+          };
+          if(Array.isArray(item.schedLog)){
+            item.schedLog.forEach(dt => {
+              const pk = periodKeyFor(sch, dt);
+              sch.history.push({ occKey: sid+"|"+dt, periodKey: pk, date: dt, status: "completed", completedAt: Date.now() });
+            });
+          }
+          state.recurringSchedules.push(sch);
+        } else {
+          item.schedId = sch.id;
+          sch.title = item.text || item.name || sch.title;
+          sch.rule = Object.assign({}, item.sched);
+        }
+      });
+    };
+    attach(state.todos, "todo");
+    attach(state.dailies, "daily");
+  }
+
+  function runRecurringCatchUp(nowDate){
+    ensureRecurringArrays();
+    syncLegacyItemsToSchedules();
+    const today = localDateStr(nowDate || new Date());
+    let changed = false, generated = 0, missedCount = 0, totalPenXp = 0, totalPenGold = 0;
+
+    state.recurringSchedules.forEach(sch => {
+      if(!sch || sch.status === "paused" || sch.status === "ended") return;
+      if(!Array.isArray(sch.history)) sch.history = [];
+      if(!Array.isArray(sch.skippedKeys)) sch.skippedKeys = [];
+      if(!Array.isArray(sch.penalizedKeys)) sch.penalizedKeys = [];
+
+      const startFrom = sch.lastCheckedDate && sch.lastCheckedDate <= today ? sch.lastCheckedDate : today;
+      const gapDays = Math.min(90, Math.max(0, daysBetween(startFrom, today))); // cap safety catch-up window at 90d
+
+      // 1) Process past days strictly BEFORE today -> mark MISSED & penalize exactly once
+      for(let i = 0; i < gapDays; i++){
+        const dIso = addDays(startFrom, i);
+        if(dIso >= today) break;
+        const r = sch.rule || {};
+        if(r.type === "weekly_count" || r.type === "monthly_count") continue; // period-based evaluated below
+        if(!isScheduleDueOnDate(sch, dIso)) continue;
+        const occKey = sch.id + "|" + dIso;
+        if(sch.skippedKeys.includes(occKey) || hasOccurrenceKey(sch, occKey)) continue;
+
+        // Check if corresponding item was marked done on that date
+        const linked = sch.kind === "todo"
+          ? state.todos.find(t => t.schedId === sch.id && t.occDate === dIso)
+          : state.dailies.find(d => d.schedId === sch.id);
+        if(linked && (linked.done || linked.lastDone === dIso)){
+          sch.history.push({ occKey, periodKey: "d:"+dIso, date: dIso, status: "completed", completedAt: Date.now() });
+          changed = true;
+          continue;
+        }
+        // Mark missed & penalize ONCE
+        sch.history.push({ occKey, periodKey: "d:"+dIso, date: dIso, status: "missed", missedAt: Date.now() });
+        if(!sch.penalizedKeys.includes(occKey) && !state.recurringPenaltyLog[occKey]){
+          sch.penalizedKeys.push(occKey);
+          state.recurringPenaltyLog[occKey] = true;
+          missedCount++;
+          totalPenXp += PENALTY_XP;
+          totalPenGold += PENALTY_GOLD;
+        }
+        changed = true;
+      }
+
+      // 2) Evaluate completed period quotas (weekly_count / monthly_count) for the PREVIOUS closed period only
+      const r = sch.rule || {};
+      if(r.type === "weekly_count" && sch.lastCheckedDate && localWeekKey(sch.lastCheckedDate) < localWeekKey(today)){
+        const prevWk = localWeekKey(sch.lastCheckedDate);
+        const pk = "wk:" + prevWk;
+        const occKey = sch.id + "|" + pk;
+        if(!sch.skippedKeys.includes(occKey) && !hasOccurrenceKey(sch, occKey)){
+          const done = countCompletionsInPeriod(sch, pk);
+          const target = Math.max(1, +r.count || 1);
+          if(done < target){
+            sch.history.push({ occKey, periodKey: pk, date: prevWk, status: "missed", done, target, missedAt: Date.now() });
+            if(!sch.penalizedKeys.includes(occKey) && !state.recurringPenaltyLog[occKey]){
+              sch.penalizedKeys.push(occKey);
+              state.recurringPenaltyLog[occKey] = true;
+              missedCount++;
+              totalPenXp += PENALTY_XP;
+              totalPenGold += PENALTY_GOLD;
+            }
+            changed = true;
+          }
+        }
+      }
+      if(r.type === "monthly_count" && sch.lastCheckedDate && localMonthKey(sch.lastCheckedDate) < localMonthKey(today)){
+        const prevMo = localMonthKey(sch.lastCheckedDate);
+        const pk = "mo:" + prevMo;
+        const occKey = sch.id + "|" + pk;
+        if(!sch.skippedKeys.includes(occKey) && !hasOccurrenceKey(sch, occKey)){
+          const done = countCompletionsInPeriod(sch, pk);
+          const target = Math.max(1, +r.count || 1);
+          if(done < target){
+            sch.history.push({ occKey, periodKey: pk, date: prevMo+"-01", status: "missed", done, target, missedAt: Date.now() });
+            if(!sch.penalizedKeys.includes(occKey) && !state.recurringPenaltyLog[occKey]){
+              sch.penalizedKeys.push(occKey);
+              state.recurringPenaltyLog[occKey] = true;
+              missedCount++;
+              totalPenXp += PENALTY_XP;
+              totalPenGold += PENALTY_GOLD;
+            }
+            changed = true;
+          }
+        }
+      }
+
+      // 3) Generate TODAY's fresh occurrence if due and not already generated (no premature future!)
+      if(sch.kind === "todo" && isScheduleDueOnDate(sch, today)){
+        const occKey = sch.id + "|" + today;
+        const pk = periodKeyFor(sch, today);
+        const alreadySkipped = sch.skippedKeys.includes(occKey) || sch.skippedKeys.includes(sch.id + "|" + pk);
+        const existingToday = state.todos.find(t => t.schedId === sch.id && t.occDate === today);
+        const completedToday = sch.history.some(e => e.occKey === occKey && e.status === "completed");
+        const quotaMet = (r.type === "weekly_count" || r.type === "monthly_count") && countCompletionsInPeriod(sch, pk) >= Math.max(1, +r.count || 1);
+        if(!existingToday && !completedToday && !alreadySkipped && !quotaMet){
+          state.todos.unshift({
+            id: uid("t"),
+            text: sch.title,
+            cat: sch.cat || "General",
+            tier: sch.tier || "med",
+            done: false,
+            sched: Object.assign({}, sch.rule),
+            schedId: sch.id,
+            occKey,
+            occDate: today,
+            schedLog: sch.history.filter(e=>e.status==="completed").map(e=>e.date)
+          });
+          generated++;
+          changed = true;
+        }
+      }
+
+      if(sch.lastCheckedDate !== today){
+        sch.lastCheckedDate = today;
+        changed = true;
+      }
+      // Cap history neatly for performance/storage
+      if(sch.history.length > 180) sch.history = sch.history.slice(-180);
+    });
+
+    if(missedCount > 0){
+      state.totalXp = Math.max(0, (state.totalXp || 0) - totalPenXp);
+      state.gold = Math.max(0, (state.gold || 0) - totalPenGold);
+      state.penalty = true;
+      if(typeof popup === "function"){
+        popup("⚠ Missed Recurring Task Penalty", `${missedCount} overdue recurring occurrence(s) marked MISSED.\nPenalty applied once: -${totalPenXp} XP, -${totalPenGold} Gold.`);
+      }
+    }
+
+    if(changed && typeof saveState === "function") saveState();
+    return { generated, missedCount, changed };
+  }
+
+  function recordCompletion(schedId, dateIso){
+    ensureRecurringArrays();
+    const sch = state.recurringSchedules.find(s => s.id === schedId);
+    if(!sch) return;
+    const dIso = dateIso || localDateStr(new Date());
+    const occKey = sch.id + "|" + dIso;
+    const pk = periodKeyFor(sch, dIso);
+    if(!Array.isArray(sch.history)) sch.history = [];
+    const existing = sch.history.find(e => e.occKey === occKey);
+    if(existing){ existing.status = "completed"; existing.completedAt = Date.now(); }
+    else sch.history.push({ occKey, periodKey: pk, date: dIso, status: "completed", completedAt: Date.now() });
+    if(typeof saveState === "function") saveState();
+  }
+
+  function pauseSchedule(schedId){
+    const s = (state.recurringSchedules||[]).find(x=>x.id===schedId); if(!s) return;
+    s.status = s.status === "paused" ? "active" : "paused";
+    saveState(); if(typeof render==="function") render();
+  }
+  function skipCurrent(schedId){
+    const s = (state.recurringSchedules||[]).find(x=>x.id===schedId); if(!s) return;
+    const today = localDateStr(new Date());
+    const occKey = s.id + "|" + today;
+    if(!Array.isArray(s.skippedKeys)) s.skippedKeys = [];
+    if(!s.skippedKeys.includes(occKey)) s.skippedKeys.push(occKey);
+    if(!Array.isArray(s.history)) s.history = [];
+    if(!s.history.some(e=>e.occKey===occKey)) s.history.push({ occKey, periodKey: periodKeyFor(s, today), date: today, status: "skipped" });
+    // Remove today's open occurrence if todo
+    if(s.kind === "todo") state.todos = state.todos.filter(t => !(t.schedId === schedId && t.occDate === today && !t.done));
+    saveState(); if(typeof render==="function") render();
+  }
+  function endSchedule(schedId){
+    const s = (state.recurringSchedules||[]).find(x=>x.id===schedId); if(!s) return;
+    s.status = "ended";
+    s.endDate = localDateStr(new Date());
+    saveState(); if(typeof render==="function") render();
+  }
+
+  window.RecurringEngine = {
+    localDateStr, daysInMonth, clampedMonthDate, localWeekKey, localMonthKey,
+    isScheduleDueOnDate, periodKeyFor, syncLegacyItemsToSchedules,
+    runCatchUp: runRecurringCatchUp, recordCompletion,
+    pause: pauseSchedule, skip: skipCurrent, end: endSchedule
+  };
+
+  // Track todo/daily completions into RecurringEngine history automatically
+  document.addEventListener("change", e => {
+    const li = e.target.closest("#todoList > li");
+    if(li && e.target.type === "checkbox" && e.target.checked){
+      const idx = [...document.getElementById("todoList").children].indexOf(li);
+      const t = state.todos[idx];
+      if(t && t.schedId) recordCompletion(t.schedId, t.occDate || localDateStr(new Date()));
+    }
+  }, true);
+
+  // Enhance #schedDlg with Pause/Resume, Skip, End & History readout
+  function mountSchedEnhancements(){
+    const dlg = document.getElementById("schedDlg");
+    if(!dlg || document.getElementById("schedV56Controls")) return;
+    const bar = document.createElement("div");
+    bar.id = "schedV56Controls";
+    bar.className = "sched-meta-row";
+    bar.innerHTML = `
+      <button type="button" class="btn-ghost" id="sdPauseBtn">Pause</button>
+      <button type="button" class="btn-ghost" id="sdSkipBtn">Skip Today</button>
+      <button type="button" class="btn-ghost" id="sdEndBtn">End Schedule</button>
+    `;
+    const hist = document.createElement("div");
+    hist.id = "schedV56History";
+    hist.className = "sched-hist-box";
+    const saveBtn = document.getElementById("schedDlgSave");
+    if(saveBtn && saveBtn.parentElement){
+      saveBtn.parentElement.before(bar);
+      bar.after(hist);
+    } else {
+      dlg.appendChild(bar); dlg.appendChild(hist);
+    }
+    const refreshMeta = () => {
+      const active = (state.recurringSchedules||[]).find(s => s.title && (document.getElementById("schedDlgTitle")?.textContent||"").includes(s.title.slice(0,18)));
+      bar.dataset.sid = active ? active.id : "";
+      document.getElementById("sdPauseBtn").textContent = (active && active.status==="paused") ? "Resume" : "Pause";
+      const h = (active && Array.isArray(active.history)) ? active.history.slice(-8).reverse() : [];
+      hist.innerHTML = h.length
+        ? `<b>Recent history:</b><br>` + h.map(e => `${escHtml(e.date)} — <span style="text-transform:uppercase">${escHtml(e.status)}</span>`).join("<br>")
+        : `<b>Recent history:</b> No occurrences logged yet.`;
+      bar.style.display = active ? "flex" : "none";
+      hist.style.display = active ? "block" : "none";
+    };
+    document.getElementById("sdPauseBtn").onclick = () => { if(bar.dataset.sid){ pauseSchedule(bar.dataset.sid); refreshMeta(); } };
+    document.getElementById("sdSkipBtn").onclick = () => { if(bar.dataset.sid){ skipCurrent(bar.dataset.sid); refreshMeta(); dlg.close(); } };
+    document.getElementById("sdEndBtn").onclick = () => { if(bar.dataset.sid){ endSchedule(bar.dataset.sid); refreshMeta(); dlg.close(); } };
+    dlg.addEventListener("close", ()=>{});
+    const mo = new MutationObserver(()=>{ if(dlg.open) refreshMeta(); });
+    mo.observe(dlg, { attributes:true, attributeFilter:["open"] });
+  }
+
+  // ---------------------------------------------------------------------------
+  // 3. PHASE 2 — UNIFIED SCENARIO SYSTEM + SAFE GATE MIGRATION (v3)
+  // ---------------------------------------------------------------------------
+  const DIFF_REWARDS = {
+    Easy:    { xp: 80,  gold: 35,  penXp: 25,  penGold: 10 },
+    Normal:  { xp: 180, gold: 80,  penXp: 50,  penGold: 20 },
+    Hard:    { xp: 300, gold: 140, penXp: 80,  penGold: 35 },
+    Extreme: { xp: 500, gold: 240, penXp: 120, penGold: 55 }
+  };
+  const RANK_TO_DIFF = { F:"Easy", E:"Easy", D:"Normal", C:"Normal", B:"Hard", A:"Hard", S:"Extreme" };
+
+  function ensureScenarioArrays(){
+    if(!Array.isArray(state.scenarios)) state.scenarios = [];
+    if(!Array.isArray(state.scenarioHistory)) state.scenarioHistory = [];
+  }
+
+  function migrateToV3(){
+    if((state.schemaVersion || 0) >= 3) return false;
+    // Recoverable backup snapshot in localStorage BEFORE migration
+    try {
+      if(!localStorage.getItem("the_system_pre_v56_backup")){
+        localStorage.setItem("the_system_pre_v56_backup", JSON.stringify(state));
+      }
+    } catch {}
+    ensureScenarioArrays();
+
+    // 1) Migrate legacy Gates -> Main Scenarios (Steps -> Objectives)
+    const legacyGates = Array.isArray(state.gates) ? state.gates : [];
+    legacyGates.forEach((g, idx) => {
+      if(!g || !g.name) return;
+      const migKey = "gate:" + g.name + ":" + (g.due || idx);
+      if(state.scenarios.some(s => s.migratedFrom === migKey)) return;
+      const objs = (Array.isArray(g.steps) ? g.steps : []).map(st => ({
+        id: uid("obj"),
+        text: st.text || "Objective",
+        done: !!st.done,
+        rule: "manual",
+        target: 1,
+        baseline: 0,
+        progress: st.done ? 1 : 0,
+        completedAt: st.done ? Date.now() : null
+      }));
+      const allDone = objs.length > 0 && objs.every(o => o.done);
+      const diff = RANK_TO_DIFF[g.diff] || (DIFF_REWARDS[g.diff] ? g.diff : "Normal");
+      const rwd = (typeof GATE !== "undefined" && GATE[g.diff]) ? GATE[g.diff] : DIFF_REWARDS[diff];
+      const sc = {
+        id: uid("scen"),
+        migratedFrom: migKey,
+        type: "main",
+        title: g.name,
+        desc: g.desc || "",
+        difficulty: diff,
+        duration: "custom",
+        due: g.due ? String(g.due).slice(0,10) : addDays(localDateStr(new Date()), 7),
+        xp: rwd.xp,
+        gold: rwd.gold,
+        objectives: objs.length ? objs : [{ id: uid("obj"), text: "Complete scenario objective", done: false, rule: "manual", target: 1, baseline: 0, progress: 0, completedAt: null }],
+        status: allDone ? "completed" : "active",
+        rewardClaimed: allDone, // prevents duplicate rewards for already-cleared gates!
+        penalized: !!g.punished,
+        createdAt: Date.now()
+      };
+      state.scenarios.push(sc);
+      if(allDone){
+        state.scenarioHistory.unshift({ id: sc.id, title: sc.title, type: "main", status: "completed", date: localDateStr(new Date()), xp: sc.xp, gold: sc.gold, migrated: true });
+      }
+    });
+
+    // 2) Migrate legacy ORV Main Scenarios
+    const o = state.orv || {};
+    (Array.isArray(o.mainScenarios) ? o.mainScenarios : []).forEach((m, idx) => {
+      if(!m || !m.title) return;
+      const migKey = "orv_main:" + m.title + ":" + (m.due || idx);
+      if(state.scenarios.some(s => s.migratedFrom === migKey)) return;
+      const sc = {
+        id: uid("scen"),
+        migratedFrom: migKey,
+        type: "main",
+        title: m.title,
+        desc: m.desc || "",
+        difficulty: m.xp >= 380 ? "Hard" : "Normal",
+        duration: m.xp >= 380 ? "monthly" : "weekly",
+        due: m.due || addDays(localDateStr(new Date()), 7),
+        xp: m.xp || 180,
+        gold: m.coins || 80,
+        objectives: [{ id: uid("obj"), text: m.title, done: !!m.done, rule: "manual", target: 1, baseline: 0, progress: m.done ? 1 : 0, completedAt: m.done ? Date.now() : null }],
+        status: m.done ? "completed" : "active",
+        rewardClaimed: !!m.done,
+        penalized: false,
+        createdAt: Date.now()
+      };
+      state.scenarios.push(sc);
+    });
+
+    // 3) Migrate legacy ORV Sub-Scenario
+    if(o.subScenario && o.subScenario.title){
+      const sub = o.subScenario;
+      const migKey = "orv_sub:" + sub.title + ":" + (sub.due || "");
+      if(!state.scenarios.some(s => s.migratedFrom === migKey)){
+        state.scenarios.push({
+          id: uid("scen"),
+          migratedFrom: migKey,
+          type: "sub",
+          title: sub.title,
+          desc: "Daily Sub-Scenario",
+          difficulty: "Easy",
+          duration: "daily",
+          due: sub.due || localDateStr(new Date()),
+          xp: sub.xp || 45,
+          gold: sub.coins || 20,
+          objectives: [{ id: uid("obj"), text: sub.title, done: false, rule: "manual", target: 1, baseline: 0, progress: 0, completedAt: null }],
+          status: "active",
+          rewardClaimed: false,
+          penalized: false,
+          createdAt: Date.now()
+        });
+      }
+    }
+
+    state.schemaVersion = 3;
+    if(typeof saveState === "function") saveState();
+    return true;
+  }
+
+  function currentMetricValue(rule){
+    const today = localDateStr(new Date());
+    if(rule === "todos_done") return (state.todos||[]).filter(t=>t.done).length;
+    if(rule === "focus_sessions") return (state.log && state.log[today]?.focus) || (state.log && Object.values(state.log).reduce((a,b)=>a+(b?.focus||0),0)) || 0;
+    if(rule === "workouts") return (state.log && state.log[today]?.workouts) || (state.routines||[]).reduce((a,r)=>a+(r.count||0),0);
+    if(rule === "steps_goal") return ((state.steps && state.steps[today]) || 0) >= (state.stepGoal || 6000) ? 1 : 0;
+    if(rule === "habit_streak") return Math.max(0, ...(state.dailies||[]).map(d=>d.streak||0));
+    return 0;
+  }
+
+  function evaluateScenarios(){
+    ensureScenarioArrays();
+    const today = localDateStr(new Date());
+    let changed = false, expiredCount = 0, penXp = 0, penGold = 0;
+
+    state.scenarios.forEach(sc => {
+      if(!sc || sc.status !== "active") return;
+      // 1) Auto-verify objectives that have measurable app rules
+      (sc.objectives || []).forEach(obj => {
+        if(!obj.rule || obj.rule === "manual") return;
+        const cur = currentMetricValue(obj.rule);
+        const prog = Math.max(0, cur - (obj.baseline || 0));
+        if(obj.progress !== prog){ obj.progress = prog; changed = true; }
+        if(!obj.done && prog >= Math.max(1, obj.target || 1)){
+          obj.done = true;
+          obj.completedAt = Date.now();
+          changed = true;
+        }
+      });
+
+      // 2) Auto-expire overdue Scenarios (enforce even while app was closed)
+      if(sc.due && sc.due < today){
+        sc.status = "expired";
+        changed = true;
+        if(!sc.penalized){
+          const r = DIFF_REWARDS[sc.difficulty] || DIFF_REWARDS.Normal;
+          const px = Math.round(r.penXp * (sc.type === "sub" ? 0.5 : 1));
+          const pg = Math.round(r.penGold * (sc.type === "sub" ? 0.5 : 1));
+          sc.penalized = true;
+          expiredCount++;
+          penXp += px; penGold += pg;
+        }
+        if(!state.scenarioHistory.some(h => h.id === sc.id && h.status === "expired")){
+          state.scenarioHistory.unshift({ id: sc.id, title: sc.title, type: sc.type, difficulty: sc.difficulty, status: "expired", date: today, xp: sc.xp, gold: sc.gold });
+        }
+      }
+    });
+
+    if(expiredCount > 0){
+      state.totalXp = Math.max(0, (state.totalXp || 0) - penXp);
+      state.gold = Math.max(0, (state.gold || 0) - penGold);
+      if(typeof popup === "function"){
+        popup("⚠ Scenario Expired", `${expiredCount} overdue Scenario(s) expired.\nPenalty applied once: -${penXp} XP, -${penGold} Gold.`);
+      }
+    }
+
+    if(changed && typeof saveState === "function") saveState();
+    return { expiredCount, changed };
+  }
+
+  function clearScenario(scId){
+    const sc = (state.scenarios||[]).find(s => s.id === scId);
+    if(!sc || sc.status !== "active" || sc.rewardClaimed) return false;
+    const allDone = (sc.objectives||[]).length > 0 && sc.objectives.every(o => o.done);
+    if(!allDone){
+      if(typeof popup === "function") popup("Objectives Incomplete", "Complete every required Objective before clearing this Scenario.");
+      return false;
+    }
+    sc.status = "completed";
+    sc.rewardClaimed = true;
+    sc.completedAt = Date.now();
+    if(typeof grantRewards === "function") grantRewards(sc.xp || 0, sc.gold || 0, "Execution");
+    state.scenarioHistory.unshift({ id: sc.id, title: sc.title, type: sc.type, difficulty: sc.difficulty, status: "completed", date: localDateStr(new Date()), xp: sc.xp, gold: sc.gold });
+    if(typeof showOrvGoldPopup === "function"){
+      showOrvGoldPopup(sc.title, "“The chapter closes in gold ink; the Star Stream records your feat.”", `+${sc.xp} XP · +${sc.gold} Gold`, { tag:"[Scenario Cleared]", badge: sc.difficulty, cond:"All objectives completed before deadline" });
+    }
+    saveState();
+    if(typeof render === "function") render();
+    return true;
+  }
+
+  function dismissSubScenario(scId){
+    const sc = (state.scenarios||[]).find(s => s.id === scId);
+    if(!sc || sc.status !== "active") return;
+    sc.status = "dismissed";
+    state.scenarioHistory.unshift({ id: sc.id, title: sc.title, type: sc.type, difficulty: sc.difficulty, status: "dismissed", date: localDateStr(new Date()), xp: sc.xp, gold: sc.gold });
+    saveState();
+    if(typeof render === "function") render();
+  }
+
+  function generateSubScenario(){
+    ensureScenarioArrays();
+    const today = localDateStr(new Date());
+    const templates = [
+      { key:"tasks2", title:"Clear 2 Pending Tasks", rule:"todos_done", target:2, diff:"Easy", xp:45, gold:20 },
+      { key:"focus1", title:"Complete 1 Focus Session", rule:"focus_sessions", target:1, diff:"Easy", xp:45, gold:20 },
+      { key:"steps1", title:"Hit Today's Step Goal", rule:"steps_goal", target:1, diff:"Normal", xp:60, gold:28 },
+      { key:"work1",  title:"Log 1 Workout Session", rule:"workouts", target:1, diff:"Normal", xp:65, gold:30 },
+    ];
+    const activeKeys = new Set(state.scenarios.filter(s=>s.status==="active"&&s.type==="sub").map(s=>s.genKey));
+    const pool = templates.filter(t => !activeKeys.has(today + "|" + t.key));
+    if(!pool.length) return null;
+    const pick = pool[Math.floor(Math.random()*pool.length)];
+    const base = pick.rule === "steps_goal" ? 0 : currentMetricValue(pick.rule);
+    const sc = {
+      id: uid("sub"),
+      genKey: today + "|" + pick.key,
+      type: "sub",
+      title: pick.title,
+      desc: "System-generated Sub-Scenario (auto-verified).",
+      difficulty: pick.diff,
+      duration: "daily",
+      due: today,
+      xp: pick.xp,
+      gold: pick.gold,
+      objectives: [{
+        id: uid("obj"),
+        text: pick.title,
+        done: false,
+        rule: pick.rule,
+        target: pick.target,
+        baseline: base,
+        progress: 0,
+        completedAt: null
+      }],
+      status: "active",
+      rewardClaimed: false,
+      penalized: false,
+      createdAt: Date.now()
+    };
+    state.scenarios.unshift(sc);
+    saveState();
+    return sc;
+  }
+
+  // Expose unified API for tests & UI
+  window.ScenarioSystem = {
+    migrateToV3, evaluateScenarios, clearScenario, dismissSubScenario, generateSubScenario,
+    DIFF_REWARDS
+  };
+
+  // ---------------------------------------------------------------------------
+  // 4. COMPACT "ACTIVE SCENARIOS" CARD ON HOME
+  // ---------------------------------------------------------------------------
+  function renderActiveScenariosHome(){
+    const host = document.getElementById("tab-today") || document.getElementById("tab-todos");
+    if(!host) return;
+    let card = document.getElementById("activeScenariosCard");
+    if(!card){
+      card = document.createElement("div");
+      card.id = "activeScenariosCard";
+      const anchor = document.getElementById("orvHomeBar");
+      if(anchor && anchor.parentElement) anchor.after(card);
+      else host.prepend(card);
+    }
+    const actives = (state.scenarios||[]).filter(s => s.status === "active").slice(0, 4);
+    const today = localDateStr(new Date());
+    card.innerHTML = `
+      <div class="asc-head">
+        <span class="asc-title">// ACTIVE SCENARIOS</span>
+        <button type="button" class="btn-ghost asc-go" id="ascOpenAllBtn">Open Star Stream</button>
+      </div>
+      ${actives.length ? actives.map(s => {
+        const done = (s.objectives||[]).filter(o=>o.done).length;
+        const total = Math.max(1, (s.objectives||[]).length);
+        const pct = Math.round(done / total * 100);
+        const left = s.due ? daysBetween(today, s.due) : null;
+        const leftTxt = left === null ? "No deadline" : left < 0 ? "Overdue" : left === 0 ? "Due today" : `${left}d left`;
+        return `<div class="asc-item">
+          <div class="asc-meta">
+            <div class="asc-name">${escHtml(s.title)}</div>
+            <div class="asc-sub">${s.type==="sub"?"Sub":"Main"} · ${escHtml(s.difficulty||"Normal")} · ${done}/${total} Objectives · ${leftTxt}</div>
+            <div class="asc-bar"><i style="width:${pct}%"></i></div>
+          </div>
+          <button type="button" class="btn-primary asc-go" data-asc-open="${escHtml(s.id)}">View</button>
+        </div>`;
+      }).join("") : `<div class="asc-sub">No active Scenarios. Open Star Stream to create a Main Scenario or generate a Sub-Scenario.</div>`}
+    `;
+    const openStarStreamScenarios = () => {
+      const orvTab = document.querySelector('[data-tab="orv"]') || document.getElementById("orvOpenBtn");
+      if(orvTab) orvTab.click();
+      setTimeout(()=>{
+        const sb = document.querySelector('.orv-subtabs button[data-pane="scenarios"]');
+        if(sb) sb.click();
+        renderUnifiedScenariosPane();
+      }, 60);
+    };
+    const allBtn = document.getElementById("ascOpenAllBtn");
+    if(allBtn) allBtn.onclick = openStarStreamScenarios;
+    card.querySelectorAll("[data-asc-open]").forEach(b => b.onclick = () => {
+      window._focusScenarioId = b.dataset.ascOpen;
+      openStarStreamScenarios();
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // 5. FULL UNIFIED SCENARIOS MANAGEMENT UI INSIDE STAR STREAM
+  // ---------------------------------------------------------------------------
+  let draftObjs = [{ text:"", rule:"manual", target:1 }];
+
+  function renderUnifiedScenariosPane(){
+    const pane = document.getElementById("orvPane");
+    if(!pane) return;
+    // Only render when Star Stream's Scenarios tab is active
+    const activeTab = document.querySelector('.orv-subtabs button.on');
+    if(activeTab && activeTab.dataset.pane !== "scenarios") return;
+
+    evaluateScenarios();
+    const today = localDateStr(new Date());
+    const actives = (state.scenarios||[]).filter(s => s.status === "active");
+    const hist = (state.scenarioHistory||[]).slice(0, 12);
+
+    const cardHtml = (s) => {
+      const doneCnt = (s.objectives||[]).filter(o=>o.done).length;
+      const totCnt = Math.max(1, (s.objectives||[]).length);
+      const pct = Math.round(doneCnt / totCnt * 100);
+      const allDone = doneCnt === (s.objectives||[]).length && (s.objectives||[]).length > 0;
+      const left = s.due ? daysBetween(today, s.due) : null;
+      const leftTxt = left === null ? "No deadline" : left < 0 ? "EXPIRED" : left === 0 ? "Due today" : `${left}d left`;
+      const diffCls = (s.difficulty||"Normal").toLowerCase();
+      return `<div class="scen-card ${s.type==="sub"?"sub":"main"} ${s.status}" id="sc_${escHtml(s.id)}">
+        <div class="scen-head">
+          <div>
+            <h4>${escHtml(s.title)}</h4>
+            <div class="scen-badges">
+              <span class="scen-badge status">${s.type==="sub"?"Sub-Scenario":"Main Scenario"}</span>
+              <span class="scen-badge ${diffCls}">${escHtml(s.difficulty||"Normal")}</span>
+              <span class="scen-badge status">${leftTxt}</span>
+              <span class="scen-badge status">+${s.xp} XP / +${s.gold} G</span>
+            </div>
+          </div>
+          <button type="button" class="btn-del" data-sc-del="${escHtml(s.id)}" title="Delete">×</button>
+        </div>
+        ${s.desc ? `<p style="font-size:12px;margin:6px 0 0;opacity:.88">${escHtml(s.desc)}</p>` : ""}
+        <div class="xp-track" style="margin:8px 0 4px"><div class="xp-fill" style="width:${pct}%"></div></div>
+        <div class="scen-obj-prog">Objectives: ${doneCnt} / ${totCnt} (${pct}%) · Due: ${escHtml(s.due||"—")}</div>
+        <div class="scen-obj-list">
+          ${(s.objectives||[]).map(o => {
+            const isAuto = o.rule && o.rule !== "manual";
+            return `<div class="scen-obj${o.done?" done":""}">
+              <button type="button" class="scen-obj-chk${o.done?" done":""}" data-sc-obj="${escHtml(s.id)}|${escHtml(o.id)}" ${isAuto?"disabled":""} title="${isAuto?"Auto-verified":"Toggle objective"}">${o.done?"✓":""}</button>
+              <div class="scen-obj-body">
+                <div class="scen-obj-txt">${escHtml(o.text)}</div>
+                <div class="scen-obj-prog">${isAuto ? `Auto-verified: ${Math.min(o.progress||0,o.target||1)}/${o.target||1} (${escHtml(o.rule)})` : "Manual objective"}</div>
+              </div>
+            </div>`;
+          }).join("")}
+        </div>
+        <div class="orv-actions">
+          <button type="button" class="btn-primary" data-sc-clear="${escHtml(s.id)}" ${allDone?"":"disabled"}>Clear Scenario</button>
+          ${s.type==="sub" ? `<button type="button" class="btn-ghost" data-sc-dismiss="${escHtml(s.id)}">Dismiss</button>` : ""}
+        </div>
+      </div>`;
+    };
+
+    pane.innerHTML = `
+      <div class="scen-card main">
+        <div class="scen-head">
+          <h4>+ New Main Scenario</h4>
+          <button type="button" class="btn-ghost" id="scGenSubBtn">+ Generate Sub-Scenario</button>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
+          <input id="scTitle" class="sys-input" placeholder="Scenario title (e.g., Ship Portfolio v2)">
+          <input id="scDesc" class="sys-input" placeholder="Description (optional)">
+          <div class="orv-form-row">
+            <select id="scDiff" class="sys-select">
+              <option value="Easy">Easy (+80 XP / +35 G)</option>
+              <option value="Normal" selected>Normal (+180 XP / +80 G)</option>
+              <option value="Hard">Hard (+300 XP / +140 G)</option>
+              <option value="Extreme">Extreme (+500 XP / +240 G)</option>
+            </select>
+            <input id="scDue" type="date" class="sys-input" value="${addDays(today, 7)}">
+          </div>
+          <div style="font-size:11.5px;font-weight:700;letter-spacing:.06em;margin-top:2px">OBJECTIVES</div>
+          <div id="scDraftObjs">
+            ${draftObjs.map((o, idx) => `<div class="scen-obj-row">
+              <input class="sys-input" data-do-txt="${idx}" placeholder="Objective description" value="${escHtml(o.text)}">
+              <select class="sys-select" data-do-rule="${idx}">
+                <option value="manual"${o.rule==="manual"?" selected":""}>Manual</option>
+                <option value="todos_done"${o.rule==="todos_done"?" selected":""}>Tasks done</option>
+                <option value="focus_sessions"${o.rule==="focus_sessions"?" selected":""}>Focus sessions</option>
+                <option value="workouts"${o.rule==="workouts"?" selected":""}>Workouts</option>
+                <option value="steps_goal"${o.rule==="steps_goal"?" selected":""}>Step goal</option>
+                <option value="habit_streak"${o.rule==="habit_streak"?" selected":""}>Habit streak</option>
+              </select>
+              <input type="number" min="1" class="sys-input" data-do-tgt="${idx}" value="${o.target||1}" title="Target">
+              <button type="button" class="btn-del" data-do-rm="${idx}" title="Remove">×</button>
+            </div>`).join("")}
+          </div>
+          <div class="orv-actions">
+            <button type="button" class="btn-ghost" id="scAddObjRow">+ Add Objective</button>
+            <button type="button" class="btn-primary" id="scCreateBtn">Create Scenario</button>
+          </div>
+        </div>
+      </div>
+
+      ${actives.length ? actives.map(cardHtml).join("") : `<div class="orv-card"><p>No active Scenarios. Create a Main Scenario above or generate a Sub-Scenario.</p></div>`}
+
+      ${hist.length ? `<div class="scen-card"><h4>Scenario History</h4>${hist.map(h => `<div class="scen-hist-item"><b>${escHtml(h.title)}</b> · <span style="text-transform:uppercase">${escHtml(h.status)}</span> · ${escHtml(h.date||"")} (+${h.xp||0} XP / +${h.gold||0} G)</div>`).join("")}</div>` : ""}
+    `;
+
+    // Sync draft inputs
+    pane.querySelectorAll("[data-do-txt]").forEach(el => el.oninput = () => { draftObjs[+el.dataset.doTxt].text = el.value; });
+    pane.querySelectorAll("[data-do-rule]").forEach(el => el.onchange = () => { draftObjs[+el.dataset.doRule].rule = el.value; });
+    pane.querySelectorAll("[data-do-tgt]").forEach(el => el.oninput = () => { draftObjs[+el.dataset.doTgt].target = Math.max(1, +el.value||1); });
+    pane.querySelectorAll("[data-do-rm]").forEach(el => el.onclick = () => { if(draftObjs.length>1){ draftObjs.splice(+el.dataset.doRm,1); renderUnifiedScenariosPane(); } });
+
+    document.getElementById("scAddObjRow").onclick = () => { draftObjs.push({ text:"", rule:"manual", target:1 }); renderUnifiedScenariosPane(); };
+    document.getElementById("scGenSubBtn").onclick = () => { generateSubScenario(); renderUnifiedScenariosPane(); renderActiveScenariosHome(); };
+    document.getElementById("scCreateBtn").onclick = () => {
+      const title = document.getElementById("scTitle").value.trim();
+      const desc = document.getElementById("scDesc").value.trim();
+      const diff = document.getElementById("scDiff").value;
+      const due = document.getElementById("scDue").value || addDays(today, 7);
+      const validObjs = draftObjs.filter(o => o.text.trim());
+      if(!title || !validObjs.length){
+        if(typeof popup === "function") popup("Missing Info", "Enter a Scenario title and at least one Objective.");
+        return;
+      }
+      const rwd = DIFF_REWARDS[diff] || DIFF_REWARDS.Normal;
+      const sc = {
+        id: uid("scen"),
+        type: "main",
+        title, desc, difficulty: diff, duration: "custom", due,
+        xp: rwd.xp, gold: rwd.gold,
+        objectives: validObjs.map(o => ({
+          id: uid("obj"),
+          text: o.text.trim(),
+          done: false,
+          rule: o.rule,
+          target: Math.max(1, +o.target || 1),
+          baseline: o.rule !== "manual" && o.rule !== "steps_goal" ? currentMetricValue(o.rule) : 0,
+          progress: 0,
+          completedAt: null
+        })),
+        status: "active",
+        rewardClaimed: false,
+        penalized: false,
+        createdAt: Date.now()
+      };
+      state.scenarios.unshift(sc);
+      draftObjs = [{ text:"", rule:"manual", target:1 }];
+      saveState();
+      renderUnifiedScenariosPane();
+      renderActiveScenariosHome();
+    };
+
+    pane.querySelectorAll("[data-sc-obj]").forEach(b => b.onclick = () => {
+      const [sid, oid] = b.dataset.scObj.split("|");
+      const sc = state.scenarios.find(s => s.id === sid); if(!sc || sc.status !== "active") return;
+      const obj = (sc.objectives||[]).find(o => o.id === oid); if(!obj || (obj.rule && obj.rule !== "manual")) return;
+      obj.done = !obj.done;
+      obj.progress = obj.done ? 1 : 0;
+      obj.completedAt = obj.done ? Date.now() : null;
+      saveState();
+      renderUnifiedScenariosPane();
+      renderActiveScenariosHome();
+    });
+    pane.querySelectorAll("[data-sc-clear]").forEach(b => b.onclick = () => { clearScenario(b.dataset.scClear); renderUnifiedScenariosPane(); renderActiveScenariosHome(); });
+    pane.querySelectorAll("[data-sc-dismiss]").forEach(b => b.onclick = () => { dismissSubScenario(b.dataset.scDismiss); renderUnifiedScenariosPane(); renderActiveScenariosHome(); });
+    pane.querySelectorAll("[data-sc-del]").forEach(b => b.onclick = () => {
+      state.scenarios = state.scenarios.filter(s => s.id !== b.dataset.scDel);
+      saveState(); renderUnifiedScenariosPane(); renderActiveScenariosHome();
+    });
+
+    if(window._focusScenarioId){
+      const el = document.getElementById("sc_" + window._focusScenarioId);
+      if(el) el.scrollIntoView({ behavior:"smooth", block:"center" });
+      window._focusScenarioId = null;
+    }
+  }
+
+  // Intercept Scenarios sub-tab click inside Star Stream so it always renders the unified UI
+  document.addEventListener("click", e => {
+    const btn = e.target.closest('.orv-subtabs button[data-pane="scenarios"]');
+    if(btn) setTimeout(renderUnifiedScenariosPane, 20);
+  });
+
+  // ---------------------------------------------------------------------------
+  // 6. BOOTSTRAP + CATCH-UP + VISIBILITY-AWARE HEARTBEAT (Phase 4)
+  // ---------------------------------------------------------------------------
+  function runAllCatchUps(){
+    try { migrateToV3(); } catch(e){ console.warn("Migration v3 warn:", e); }
+    try { runRecurringCatchUp(new Date()); } catch(e){ console.warn("Recurring catch-up warn:", e); }
+    try { evaluateScenarios(); } catch(e){ console.warn("Scenario eval warn:", e); }
+    try { mountSchedEnhancements(); } catch(e){}
+    try { renderActiveScenariosHome(); } catch(e){}
+  }
+
+  if(typeof window.render === "function"){
+    const _v55Render = window.render;
+    window.render = function(){
+      const out = _v55Render.apply(this, arguments);
+      try { evaluateScenarios(); renderActiveScenariosHome(); } catch(e){}
+      return out;
+    };
+  }
+
+  runAllCatchUps();
+  // Catch up cleanly whenever the user returns after closing or switching apps
+  ["visibilitychange","pageshow","focus"].forEach(ev => {
+    (ev === "visibilitychange" ? document : window).addEventListener(ev, () => {
+      if(ev === "visibilitychange" && document.hidden) return;
+      runAllCatchUps();
+    });
+  });
+
+  // Single lightweight heartbeat (paused when hidden)
+  setInterval(() => {
+    if(document.hidden) return;
+    runRecurringCatchUp(new Date());
+    evaluateScenarios();
+  }, 60000);
+})();
+</script>
+
 </body>
 </html>
